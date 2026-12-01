@@ -64,12 +64,17 @@ library-management/
 ├── .config/dotnet-tools.json      # reportgenerator (local tool)
 ├── .claude/                       # cấu hình công cụ (Bước 0 của flow)
 │   ├── settings.json              # permissions + hooks (luật ép buộc)
+│   ├── settings.reviewer.json     # quyền cho phiên Reviewer: cấm sửa code và tài liệu, chỉ ghi specs/review/
 │   ├── hooks/
+│   │   └── require-approved-dd.sh # chặn ghi code của entity khi DD chưa Approved
+│   ├── rules/                     # luật bổ sung của người dùng (vd. trả lời tiếng Việt)
 │   ├── agents/                    # ba, architect, dev, reviewer, qa
-│   └── skills/                    # lite-*, add-entity, review, change-request
+│   └── skills/                    # lite-*, add-entity, review-entity, change-request
+├── .lite/                         # templates + commands do speckit-lite/install.sh cài
 ├── docs/
 │   └── Bài_tập_sử_dụng_AI.md      # đề bài
 ├── specs/
+│   ├── README.md                  # cho người đọc: flow, cách dùng, điểm kiểm soát AI
 │   ├── principles.md              # luật cứng
 │   ├── product.md                 # RD
 │   ├── architecture.md            # BD (tệp này)
@@ -494,6 +499,7 @@ Expected:
 - 2026-12-01 **Đổi CSDL từ SQLite sang PostgreSQL 16, chạy bằng Docker Compose** — theo yêu cầu người dùng; thay quyết định "SQLite + EF Core" ở trên (vẫn giữ `EnsureCreated` thay cho migrations). Thêm `docker-compose.yml` (chỉ dịch vụ `db`), `.env.example`, `appsettings.Development.json` (alternatives: cài PostgreSQL trực tiếp; đóng gói cả BE/FE vào compose).
 - 2026-12-01 **Unit test chạy trên PostgreSQL thật qua Testcontainers** — tránh khác biệt giữa CSDL test và CSDL app (ILIKE, index có điều kiện, kiểu `date`); đổi lại cần Docker khi chạy `dotnet test` (alternatives: SQLite in-memory — `lower()` của SQLite không xử lý chữ có dấu tiếng Việt; EF InMemory — không kiểm tra ràng buộc).
 - 2026-12-01 **Giao diện theo `specs/ui-templates/`, chỉ lấy bố cục và phong cách** — theo yêu cầu người dùng. Ánh xạ mẫu → màn hình, biến màu và phần bỏ đi ghi ở §5.2. Thêm phân trang phía frontend 10 dòng/trang theo mẫu, API không đổi (alternatives: phân trang ở API — chưa cần với vài trăm bản ghi).
+- 2026-12-01 **Bổ sung vào cây §3 các tệp của Bước 0**: `specs/README.md`, `.claude/settings.reviewer.json`, `.claude/hooks/require-approved-dd.sh`, `.claude/rules/`, `.lite/` — để mọi task trong tasks.md trỏ tới tệp có trong cây (alternatives: để tệp flow ngoài BD).
 - 2026-12-01 **Frontend thêm `config/`, `constants/`, `hooks/`; không thêm `context/`** — theo yêu cầu người dùng; trạng thái dùng chung đã nằm trong Redux store, Context là thừa (alternatives: React Context cho thông báo).
 
 ## 12. Risks & Open Questions

@@ -1,0 +1,219 @@
+# Thư viện Sách Mini — Tasks
+
+**Based on**: specs/product.md, specs/architecture.md | **Updated**: 2026-12-01
+
+**Viết tắt đường dẫn**:
+- `API/` = `library-management-be/src/Library.Api/`
+- `TEST/` = `library-management-be/tests/Library.Tests/`
+- `FE/` = `library-management-fe/src/`
+
+**Cổng duyệt** (theo đề và principles.md): mỗi phase của một entity đi theo thứ tự DD (duyệt) → Code + UT (test xanh) → Review (APPROVE, phiên riêng) → QA (đủ test, coverage ≥ 80%) → Nghiệm thu (commit). Task đánh dấu 🚦 là cổng: chỉ làm task sau khi cổng đạt, và mỗi cổng có một dòng trong `specs/logs/journal.md`.
+
+---
+
+## Phase 0 — Dựng flow AI (Bước 0 của đề)
+
+**Goal**: đủ 5 vai, workflow/skill gọi lại được, ít nhất 2 luật được công cụ ép buộc, nhật ký có dấu vết các cổng đã qua. Không có code ứng dụng.
+
+- [X] T001 Ghi nhật ký các cổng đã qua: principles 1.1.0, RD (`467182a`), BD (`70c3fa3`), theo mẫu `YYYY-MM-DD | Bước/Cổng | PASS/FAIL/CHANGE | Lý do | Commit` — specs/logs/journal.md
+- [X] T002 [P] Tạo khung tệp so sánh: cùng một yêu cầu giao cho AI không có flow và có flow; tiêu chí so sánh (đúng BR, mã lỗi, test, phạm vi, số lần sửa) — specs/logs/comparison.md
+- [X] T003 [P] Tạo thư mục chat log kèm hướng dẫn export và quy ước tên tệp theo phiên — specs/logs/chat/README.md
+- [X] T004 Cài speckit-lite cho Claude Code bằng `speckit-lite/install.sh . --agent claude`, giữ nguyên `specs/` đã có — .claude/skills/lite-*/, .lite/
+- [X] T005 [P] Viết vai BA: đọc principles + đề; được làm / không được làm / đầu vào / đầu ra; chỉ ghi `specs/product.md` — .claude/agents/ba.md
+- [X] T006 [P] Viết vai Architect: chỉ ghi `specs/architecture.md`; không viết code — .claude/agents/architect.md
+- [X] T007 [P] Viết vai Dev: viết DD và code của đúng một entity; không sửa RD/BD; phải chạy test thật trước khi báo xong — .claude/agents/dev.md
+- [X] T008 [P] Viết vai Reviewer: chỉ đọc code và tài liệu, chỉ ghi `specs/review/<entity>.md`, kết luận APPROVE hoặc REQUEST CHANGES kèm danh sách lỗi; checklist gồm khớp BD/DD, sửa ngoài phạm vi, không dùng `DateTime.Now` trong `Services/`/`Domain/` (FR-032), tên test có mã — .claude/agents/reviewer.md
+- [X] T009 [P] Viết vai QA: lập ma trận kịch bản chấp nhận ↔ test, chạy test + coverage thật, chỉ ghi `specs/ut/` — .claude/agents/qa.md
+- [X] T010 Viết hook chặn Edit/Write vào tệp code của một entity (nhận diện theo `Book`/`Member`/`Loan` trong đường dẫn) khi `specs/dd/<entity>.md` chưa có `**Status**: Approved` — .claude/hooks/require-approved-dd.sh
+- [ ] T011 Đăng ký hook ở `PreToolUse` cho `Edit|Write`; thêm `permissions.deny` cho lệnh nguy hiểm (`rm -rf`, `git push --force`, `git reset --hard`) và cho việc sửa `.env` — .claude/settings.json
+- [X] T012 Viết cấu hình cho phiên Reviewer: deny `Edit`/`Write` trên `library-management-be/**`, `library-management-fe/**`, `specs/product.md`, `specs/architecture.md`, `specs/dd/**`, `specs/ut/**` — .claude/settings.reviewer.json
+- [X] T013 Viết skill thêm entity: chạy lần lượt Bước 3–7 cho một entity truyền vào (DD → code + UT → nhắc mở phiên Reviewer → QA → nghiệm thu), dừng ở mỗi cổng — .claude/skills/add-entity/SKILL.md
+- [X] T014 [P] Viết skill review: Reviewer đọc DD + diff của entity, ghi báo cáo theo mẫu cố định — .claude/skills/review-entity/SKILL.md
+- [X] T015 [P] Viết skill xử lý yêu cầu thay đổi: sửa RD → BD → DD, ghi CHANGE vào nhật ký, commit tài liệu, rồi mới sửa code và test — .claude/skills/change-request/SKILL.md
+- [X] T016 Viết README cho người đọc: sơ đồ flow, cách gọi từng skill/vai, cách mở phiên Reviewer (`claude --settings .claude/settings.reviewer.json`), bảng các luật được ép buộc — specs/README.md
+- [X] T017 Cập nhật AGENTS.md: thêm 5 vai, thứ tự cổng duyệt, vị trí `dd/`, `review/`, `ut/`, `logs/`; giữ CLAUDE.md một dòng — AGENTS.md
+- [X] T018 Thử và ghi bằng chứng 2 luật ép buộc: (1) ghi `API/Services/BookService.cs` khi chưa có DD → hook chặn; (2) phiên Reviewer sửa một tệp trong `library-management-be/` → bị từ chối — specs/logs/journal.md
+- [ ] T019 🚦 Cổng Bước 0: người điều phối duyệt flow, ghi nhật ký, commit — specs/logs/journal.md
+
+**Checkpoint**: `/agents` liệt kê đủ 5 vai; gõ `/add-entity`, `/review-entity`, `/change-request`, `/lite-build` đều nhận lệnh; nhật ký có 4 dòng cổng (Bước 0, principles, RD, BD) và 2 dòng bằng chứng bị chặn.
+
+---
+
+## Phase 1 — Walking Skeleton
+
+**Goal**: CSDL chạy trong Docker; backend và frontend khởi động được, có một test xanh mỗi bên, đúng cây thư mục §3.
+
+- [ ] T020 Tạo `docker-compose.yml` theo architecture §7, `.env.example` và `.gitignore` (bỏ `.env`, `bin/`, `obj/`, `node_modules/`, `TestResults/`, coverage tạm) — docker-compose.yml, .env.example, .gitignore
+- [ ] T021 Scaffold backend bằng các lệnh `dotnet new` ở architecture §2 — library-management-be/
+- [ ] T022 Thêm gói NuGet theo §2; xoá mẫu WeatherForecast; cố định `http://localhost:5080` — API/Library.Api.csproj, TEST/Library.Tests.csproj, API/Properties/launchSettings.json
+- [ ] T023 Tạo `BaseDto`, `ApiResponse<T>`, `ApiError` (architecture §3.1) — API/Dtos/Common/
+- [ ] T024 Tạo `GET /api/health` trả `ApiResponse` với `{ status: "ok" }` — API/Controllers/HealthController.cs
+- [ ] T025 Đọc chuỗi kết nối `ConnectionStrings:Library`, đăng ký `TimeProvider.System` — API/Program.cs, API/appsettings.json, API/appsettings.Development.json
+- [ ] T026 Tạo `PostgresFixture` (Testcontainers, `postgres:16`) và smoke test gọi `/api/health` qua `WebApplicationFactory` — TEST/TestSupport/PostgresFixture.cs, TEST/Api/ApiTests.cs
+- [ ] T027 [P] Tạo tool manifest và cài `dotnet-reportgenerator-globaltool` — .config/dotnet-tools.json
+- [ ] T028 Scaffold frontend bằng `npm create vite@latest library-management-fe -- --template react-ts`, cài các gói npm ở §2 — library-management-fe/
+- [ ] T029 Cấu hình proxy `/api` → `http://localhost:5080`, Vitest (jsdom) và smoke test render `App` — library-management-fe/vite.config.ts, FE/App.test.tsx
+- [ ] T030 [P] Tạo `config/env.ts` đọc `VITE_API_BASE_URL` và `.env.example` của frontend — FE/config/env.ts, library-management-fe/.env.example
+- [ ] T031 Tạo Redux store, `baseApi` RTK Query rỗng, `useAppDispatch`/`useAppSelector` — FE/app/store.ts, FE/api/baseApi.ts, FE/hooks/
+- [ ] T032 Dựng `AppLayout` (Sidebar + Header) theo §5.2 với biến CSS ở `:root`; 3 route trống `/books`, `/members`, `/loans`; `/` chuyển tới `/books` — FE/components/layout/, FE/styles.css, FE/App.tsx, FE/constants/routes.ts
+- [ ] T033 Ghi lệnh chạy, test, lint thật (`docker compose up -d db`, `dotnet run`, `dotnet test …`, `dotnet format --verify-no-changes`, `npm run dev`, `npm test`, `npm run lint`) vào mục Commands — AGENTS.md
+
+**Checkpoint**: `docker compose up -d db` → `docker compose ps` báo `healthy`; `dotnet run --project src/Library.Api` → `curl localhost:5080/api/health` trả `{"success":true,...}`; `npm run dev` → `localhost:5173` hiện sidebar 3 mục; `dotnet test` và `npm test` đều xanh.
+
+---
+
+## Phase 2 — Foundation
+
+**Goal**: phần dùng chung cho cả 4 story: 3 entity và DbContext, lớp nền repository/service, xử lý lỗi, sinh mã, "hôm nay", và các thành phần UI dùng chung.
+
+- [ ] T034 Tạo `BaseEntity` và 3 entity (data-model `Book.*`, `Member.*`, `Loan.*`), enum `LoanStatus` — API/Domain/
+- [ ] T035 Tạo `LibraryDbContext`: 3 `DbSet`, index unique `Book.Code`, `Member.Code`, `Loan.Code`, index unique có điều kiện `Member.Email` (chưa xoá), khoá ngoại không cascade; gọi `EnsureCreated()` khi khởi động — API/Data/LibraryDbContext.cs, API/Program.cs
+- [ ] T036 Tạo `ErrorCodes` và `ErrorMessages` với đủ 26 mã của bảng §5.3 — API/Errors/ErrorCodes.cs, API/Errors/ErrorMessages.cs
+- [ ] T037 Tạo `BusinessException` và `ErrorHandlingMiddleware` (map HTTP status theo §5.3, `INTERNAL_ERROR` cho lỗi lạ); trả `INVALID_REQUEST` khi model binding/JSON sai — API/Errors/, API/Program.cs
+- [ ] T038 Tạo `IBaseRepository<TEntity>` và `BaseRepository<TEntity>` (architecture §3.1) — API/Repositories/Interfaces/IBaseRepository.cs, API/Repositories/BaseRepository.cs
+- [ ] T039 [P] Tạo `IBaseService<TDto, TCreateRequest, TUpdateRequest>` — API/Services/Interfaces/IBaseService.cs
+- [ ] T040 Tạo `CodeGenerator` (mã kế tiếp theo tiền tố, tính cả bản ghi đã xoá, `CODE_EXHAUSTED` khi vượt 9999) — API/Services/CodeGenerator.cs
+- [ ] T041 Tạo `TestDb` (mỗi test một database riêng trên `PostgresFixture`) và helper `FakeTimeProvider` đặt "hôm nay" — TEST/TestSupport/
+- [ ] T042 Test `CodeGenerator`: mã đầu tiên, mã kế tiếp sau mã đã xoá, `CODE_EXHAUSTED` — TEST/Books/CodeGeneratorTests.cs
+- [ ] T043 Test xử lý lỗi qua API: dạng `ApiResponse` khi lỗi, `INVALID_REQUEST` với JSON sai kiểu, `INTERNAL_ERROR` không lộ chi tiết (FR030) — TEST/Api/ApiTests.cs
+- [ ] T044 [P] Tạo kiểu TS `ApiResponse`, `ApiError`, DTO; `baseApi` bóc `data`/`error`; hook `useApiError` — FE/api/types.ts, FE/api/baseApi.ts, FE/hooks/useApiError.ts
+- [ ] T045 [P] Tạo `uiSlice` (thông báo) và `ErrorBanner` hiện `[MÃ_LỖI] thông báo` — FE/app/uiSlice.ts, FE/components/ErrorBanner.tsx
+- [ ] T046 [P] Tạo `Modal`, `ConfirmDialog`, `FormField` (lỗi dưới ô nhập), `EmptyState`, `Pagination` (10 dòng/trang), `useDebounce`, `constants/messages.ts` — FE/components/, FE/hooks/useDebounce.ts, FE/constants/messages.ts
+- [ ] T047 Test FE: `ErrorBanner` hiện mã lỗi; `Pagination` chuyển trang — FE/components/ErrorBanner.test.tsx, FE/components/Pagination.test.tsx
+
+**Checkpoint**: `dotnet run` tạo được 3 bảng trong PostgreSQL (`docker compose exec db psql -U library -c '\dt'`); `dotnet test` xanh gồm test CodeGenerator và test xử lý lỗi; `npm test` xanh.
+
+---
+
+## Phase 3 — US1: Quản lý sách (P1 · MVP) 🎯
+
+**Goal**: thủ thư xem, tìm, lọc, thêm, sửa, xoá sách.
+**Independent test**: chỉ với màn hình Sách, thêm một sách, tìm thấy nó, sửa số lượng rồi xoá nó.
+
+- [ ] T048 [US1] Viết DD Sách: luồng xử lý từng API, validate từng trường, thứ tự kiểm tra luật, danh sách tệp code và test sẽ tạo — specs/dd/book.md
+- [ ] T049 [US1] 🚦 Cổng DD: người điều phối duyệt, đặt `**Status**: Approved`, ghi nhật ký, commit — specs/dd/book.md, specs/logs/journal.md
+- [ ] T050 [P] [US1] Tạo `BookDto`, `CreateBookRequest`, `UpdateBookRequest` — API/Dtos/BookDtos.cs
+- [ ] T051 [US1] Tạo `IBookRepository` + `BookRepository`: `SearchAsync` (ILIKE tên/tác giả + thể loại, bỏ bản ghi đã xoá), `GetCategoriesAsync`, `CountActiveLoansAsync` — API/Repositories/Interfaces/IBookRepository.cs, API/Repositories/BookRepository.cs
+- [ ] T052 [US1] Tạo `IBookService` + `BookService` cho FR-001..FR-009 theo thứ tự trong DD (data-model `Book.Code`, `Book.Title`, `Book.Author`, `Book.Category`, `Book.Quantity`, `Book.IsDeleted`) — API/Services/Interfaces/IBookService.cs, API/Services/BookService.cs
+- [ ] T053 [US1] Tạo `BooksController` với 7 API sách ở §5.1; đăng ký DI — API/Controllers/BooksController.cs, API/Program.cs
+- [ ] T054 [US1] Test danh sách/tìm/lọc: `FR001_lists_books_with_available`, `FR002_*`, `FR003_*` — TEST/Books/BookServiceTests.cs
+- [ ] T055 [US1] Test thêm/sửa: `FR004_*` (mã điền sẵn, sai định dạng, trùng kể cả đã xoá), `FR005_*`, `FR006_code_not_editable`, `FR007_rejects_quantity_below_active_loans` — TEST/Books/BookServiceTests.cs
+- [ ] T056 [US1] Test xoá: `BR04_rejects_delete_book_with_active_loan`, `FR009_soft_deleted_book_hidden_but_kept_on_loans` — TEST/Books/BookServiceTests.cs
+- [ ] T057 [US1] Test API sách: mã HTTP 201/200/404/409 và `error.code` đúng §5.3 — TEST/Api/ApiTests.cs
+- [ ] T058 [US1] Seed khoảng 10 sách, 4 thể loại — API/Data/SeedData.cs, API/Program.cs
+- [ ] T059 [P] [US1] Tạo `booksApi` (list, categories, next-code, create, update, delete; tag `Books`) — FE/features/books/booksApi.ts
+- [ ] T060 [US1] Tạo `BookListPage`: bảng, ô tìm trên header (debounce), lọc thể loại, phân trang, trạng thái loading/rỗng/lỗi — FE/features/books/BookListPage.tsx
+- [ ] T061 [US1] Tạo `BookForm` (dialog 2 cột; mã điền sẵn, khoá khi sửa; lỗi theo trường) và nối nút Thêm/Sửa — FE/features/books/BookForm.tsx, FE/features/books/BookListPage.tsx
+- [ ] T062 [US1] Nối Xoá qua `ConfirmDialog`, hiện lỗi `BOOK_HAS_ACTIVE_LOANS` — FE/features/books/BookListPage.tsx
+- [ ] T063 [US1] Test FE: `BookListPage` hiện dòng sách và hiện ErrorBanner khi API lỗi — FE/features/books/BookListPage.test.tsx
+- [ ] T064 [US1] 🚦 Cổng Code + UT: chạy `dotnet test` (kèm coverage) và `npm test` thật, dán kết quả vào nhật ký — specs/logs/journal.md
+- [ ] T065 [US1] 🚦 Cổng Review: mở phiên Reviewer riêng, chạy `/review-entity book`; nếu REQUEST CHANGES thì Dev sửa và review lại tới khi APPROVE — specs/review/book.md
+- [ ] T066 [US1] 🚦 Cổng QA: ma trận 10 kịch bản chấp nhận US1 ↔ test, báo cáo coverage HTML — specs/ut/book.md, specs/ut/coverage/
+- [ ] T067 [US1] 🚦 Nghiệm thu: người điều phối kiểm checkpoint, ghi nhật ký, commit — specs/logs/journal.md
+
+**Checkpoint**: mở `/books` thấy sách seed kèm số còn lại; tìm "tô hoài" ra đúng sách; lọc một thể loại; thêm sách với mã điền sẵn; sửa số lượng; xoá sách đó thì nó biến mất. ✅ MVP bắt đầu demo được từ đây.
+
+---
+
+## Phase 4 — US2: Quản lý thành viên (P1 · MVP) 🎯
+
+**Goal**: thủ thư xem, tìm, thêm, sửa, xoá thành viên.
+**Independent test**: chỉ với màn hình Thành viên, thêm một thành viên, tìm theo email, sửa họ tên rồi xoá.
+
+- [ ] T068 [US2] Viết DD Thành viên (luồng, validate, thứ tự kiểm tra luật, tệp và test sẽ tạo) — specs/dd/member.md
+- [ ] T069 [US2] 🚦 Cổng DD: duyệt, `**Status**: Approved`, ghi nhật ký, commit — specs/dd/member.md, specs/logs/journal.md
+- [ ] T070 [P] [US2] Tạo `MemberDto`, `CreateMemberRequest`, `UpdateMemberRequest` — API/Dtos/MemberDtos.cs
+- [ ] T071 [US2] Tạo `IMemberRepository` + `MemberRepository`: `SearchAsync` (ILIKE họ tên/email), `EmailExistsAsync`, `CountActiveLoansAsync` — API/Repositories/Interfaces/IMemberRepository.cs, API/Repositories/MemberRepository.cs
+- [ ] T072 [US2] Tạo `IMemberService` + `MemberService` cho FR-010..FR-016 theo DD (data-model `Member.Code`, `Member.FullName`, `Member.Email`, `Member.RegisteredDate`, `Member.IsDeleted`) — API/Services/Interfaces/IMemberService.cs, API/Services/MemberService.cs
+- [ ] T073 [US2] Tạo `MembersController` với 6 API thành viên ở §5.1; đăng ký DI — API/Controllers/MembersController.cs, API/Program.cs
+- [ ] T074 [US2] Test danh sách/tìm/thêm: `FR010_*`, `FR011_*`, `FR012_registered_date_is_today` (dùng FakeTimeProvider), `FR013_*` (email sai định dạng, trùng, chữ hoa/thường) — TEST/Members/MemberServiceTests.cs
+- [ ] T075 [US2] Test sửa/xoá: `FR014_*`, `BR04_rejects_delete_member_with_active_loan`, `FR016_*` — TEST/Members/MemberServiceTests.cs
+- [ ] T076 [US2] Test API thành viên: mã HTTP và `error.code` — TEST/Api/ApiTests.cs
+- [ ] T077 [US2] Seed khoảng 6 thành viên — API/Data/SeedData.cs
+- [ ] T078 [P] [US2] Tạo `membersApi` (tag `Members`) — FE/features/members/membersApi.ts
+- [ ] T079 [US2] Tạo `MemberListPage`: bảng, ô tìm trên header, phân trang, loading/rỗng/lỗi; Xoá qua `ConfirmDialog` — FE/features/members/MemberListPage.tsx
+- [ ] T080 [US2] Tạo `MemberForm` (dialog 2 cột; mã điền sẵn, khoá khi sửa; lỗi theo trường) — FE/features/members/MemberForm.tsx
+- [ ] T081 [US2] Test FE: `MemberForm` hiện lỗi `MEMBER_EMAIL_DUPLICATE` dưới ô email — FE/features/members/MemberForm.test.tsx
+- [ ] T082 [US2] 🚦 Cổng Code + UT: chạy test thật, dán kết quả — specs/logs/journal.md
+- [ ] T083 [US2] 🚦 Cổng Review: phiên Reviewer riêng, `/review-entity member`, lặp tới APPROVE — specs/review/member.md
+- [ ] T084 [US2] 🚦 Cổng QA: ma trận 8 kịch bản US2 ↔ test, coverage — specs/ut/member.md, specs/ut/coverage/
+- [ ] T085 [US2] 🚦 Nghiệm thu: ghi nhật ký, commit — specs/logs/journal.md
+
+**Checkpoint**: mở `/members` thấy thành viên seed; tìm theo một phần email; thêm thành viên (ngày đăng ký là hôm nay); thử email trùng thì thấy `[MEMBER_EMAIL_DUPLICATE] …`; xoá thành viên mới thêm.
+
+---
+
+## Phase 5 — US3: Mượn và trả sách (P1 · MVP) 🎯
+
+**Goal**: lập phiếu mượn với đủ BR-01..BR-03, ghi nhận trả sách.
+**Independent test**: với một sách và một thành viên, lập phiếu (số còn lại giảm 1), ghi nhận trả (tăng lại); mọi vi phạm luật bị từ chối.
+
+> DD Phiếu mượn viết một lần ở phase này và bao cả US3 lẫn US4. Review, QA và nghiệm thu của entity Phiếu mượn làm ở cuối Phase 6.
+
+- [ ] T086 [US3] Viết DD Phiếu mượn cho US3 + US4: luồng lập/trả/liệt kê, validate, **thứ tự kiểm tra luật khi lập phiếu** (vd. tồn tại → ngày → BR-03 → BR-01 → còn sách), tệp và test sẽ tạo — specs/dd/loan.md
+- [ ] T087 [US3] 🚦 Cổng DD: duyệt, `**Status**: Approved`, ghi nhật ký, commit — specs/dd/loan.md, specs/logs/journal.md
+- [ ] T088 [P] [US3] Tạo `LoanDto`, `CreateLoanRequest`, `ReturnLoanRequest` — API/Dtos/LoanDtos.cs
+- [ ] T089 [US3] Tạo `ILoanRepository` + `LoanRepository`: `ListAsync` (chưa lọc), `CountActiveByMemberAsync`, `HasOverdueAsync` — API/Repositories/Interfaces/ILoanRepository.cs, API/Repositories/LoanRepository.cs
+- [ ] T090 [US3] Cài cách tính trạng thái theo FR-027 với `today` truyền vào (data-model `Loan.Status`) — API/Domain/Loan.cs
+- [ ] T091 [US3] Tạo `ILoanService` + `LoanService.CreateAsync` cho FR-017..FR-023 theo thứ tự trong DD (data-model `Loan.LoanDate`, `Loan.DueDate`) — API/Services/Interfaces/ILoanService.cs, API/Services/LoanService.cs
+- [ ] T092 [US3] Cài `LoanService.ReturnAsync` cho FR-024, FR-025 (data-model `Loan.ReturnDate`) và `ListAsync` chưa lọc — API/Services/LoanService.cs
+- [ ] T093 [US3] Tạo `LoansController`: `GET /api/loans`, `POST /api/loans`, `POST /api/loans/{code}/return`; đăng ký DI — API/Controllers/LoansController.cs, API/Program.cs
+- [ ] T094 [US3] Test lập phiếu: `BR01_rejects_fourth_loan`, `BR02_due_date_is_loan_date_plus_14`, `BR03_rejects_when_member_has_overdue`, `FR017_default_loan_date_is_today`, `FR018_rejects_future_loan_date`, `FR022_rejects_when_no_copy_left`, `FR023_allows_second_copy_of_same_book` — TEST/Loans/LoanServiceTests.cs
+- [ ] T095 [US3] Test thứ tự kiểm tra luật khi vi phạm nhiều luật cùng lúc, đúng như DD — TEST/Loans/LoanServiceTests.cs
+- [ ] T096 [US3] Test trả sách: `FR024_*` (mặc định hôm nay, trước ngày mượn, sau hôm nay; số còn lại tăng lại), `FR025_rejects_return_twice` — TEST/Loans/LoanServiceTests.cs
+- [ ] T097 [US3] Test API phiếu: 201/200/404/409 và `error.code` — TEST/Api/ApiTests.cs
+- [ ] T098 [US3] Seed phiếu tính lùi từ `today`: 1 thành viên có 3 phiếu chưa trả (BR-01), 1 thành viên khác có phiếu quá hạn (BR-03), 1 sách hết cuốn, phiếu đã trả; 1 sách + 1 thành viên đã xoá mềm có phiếu đã trả — API/Data/SeedData.cs
+- [ ] T099 [P] [US3] Tạo `loansApi` (list, create, return); create/return làm mới tag `Loans`, `Books`, `Members` — FE/features/loans/loansApi.ts
+- [ ] T100 [US3] Tạo `LoanListPage` bản đầu: bảng tất cả phiếu, nút "+ Lập phiếu", nút "Trả sách" trên phiếu chưa trả, phân trang, loading/rỗng/lỗi — FE/features/loans/LoanListPage.tsx
+- [ ] T101 [US3] Tạo `LoanForm` (chọn thành viên, chọn sách kèm số còn lại, ngày mượn điền sẵn hôm nay; ErrorBanner trong dialog) — FE/features/loans/LoanForm.tsx
+- [ ] T102 [US3] Tạo `ReturnDialog` (ngày trả điền sẵn hôm nay) — FE/features/loans/ReturnDialog.tsx
+- [ ] T103 [US3] Test FE: `LoanForm` hiện `[LOAN_LIMIT_REACHED] …` khi API trả lỗi — FE/features/loans/LoanForm.test.tsx
+- [ ] T104 [US3] 🚦 Cổng Code + UT: chạy test thật, dán kết quả — specs/logs/journal.md
+
+**Checkpoint**: trên `/loans`, lập phiếu cho thành viên chưa có phiếu → hạn trả = ngày mượn + 14, số còn lại của sách giảm 1; lập phiếu cho thành viên seed đã có 3 phiếu → `[LOAN_LIMIT_REACHED]`; cho thành viên có phiếu quá hạn → `[LOAN_MEMBER_HAS_OVERDUE]`; bấm "Trả sách" → phiếu thành Đã trả.
+
+---
+
+## Phase 6 — US4: Danh sách phiếu và theo dõi quá hạn (P2)
+
+**Goal**: lọc phiếu theo trạng thái, phiếu quá hạn nổi bật; hoàn tất entity Phiếu mượn qua review, QA, nghiệm thu.
+**Independent test**: với dữ liệu seed, lọc từng trạng thái và nhận ra ngay phiếu quá hạn.
+
+- [ ] T105 [US4] Thêm lọc `status` vào `LoanRepository.ListAsync` và `LoanService.ListAsync`; status lạ → `INVALID_REQUEST`; sắp mới nhất trước — API/Repositories/LoanRepository.cs, API/Services/LoanService.cs, API/Controllers/LoansController.cs
+- [ ] T106 [US4] Test trạng thái: `FR027_overdue_when_today_after_due_date`, `FR027_borrowing_on_due_date`, `FR027_returned_late_is_returned` — TEST/Loans/LoanStatusTests.cs
+- [ ] T107 [US4] Test lọc và seed: `FR028_filters_by_status`, `FR031_seed_has_overdue_loan` — TEST/Loans/LoanServiceTests.cs
+- [ ] T108 [P] [US4] Tạo `Tabs`, `StatusBadge`, nhãn và kiểu hiển thị trạng thái — FE/components/Tabs.tsx, FE/components/StatusBadge.tsx, FE/constants/loanStatus.ts
+- [ ] T109 [US4] Thêm hàng tab Tất cả / Đang mượn / Quá hạn / Đã trả, cột trạng thái, tô nổi bật dòng Quá hạn (FR-029) — FE/features/loans/LoanListPage.tsx, FE/features/loans/loansApi.ts
+- [ ] T110 [US4] Test FE: dòng Overdue có lớp nổi bật; đổi tab gọi API với đúng `status` — FE/features/loans/LoanListPage.test.tsx
+- [ ] T111 [US4] 🚦 Cổng Code + UT: chạy test thật, dán kết quả — specs/logs/journal.md
+- [ ] T112 [US4] 🚦 Cổng Review entity Phiếu mượn (US3 + US4): phiên Reviewer riêng, `/review-entity loan`, lặp tới APPROVE — specs/review/loan.md
+- [ ] T113 [US4] 🚦 Cổng QA: ma trận 15 kịch bản US3 + US4 ↔ test, coverage ≥ 80% — specs/ut/loan.md, specs/ut/coverage/
+- [ ] T114 [US4] 🚦 Nghiệm thu entity Phiếu mượn: ghi nhật ký, commit — specs/logs/journal.md
+
+**Checkpoint**: mở `/loans` thấy ít nhất 1 dòng tô đỏ mà không cần lọc; tab Quá hạn chỉ còn phiếu quá hạn; tab Đã trả có phiếu đã trả của sách/thành viên đã xoá, vẫn hiện đủ tên.
+
+---
+
+## Phase 7 — Polish
+
+- [ ] T115 [P] Viết README: yêu cầu (Docker, .NET 8 SDK, Node 20+), cài, chạy app, chạy test và coverage, xoá dữ liệu — README.md
+- [ ] T116 [P] Rà trạng thái loading/rỗng/lỗi trên 3 màn hình và 4 dialog; menu ngang khi màn hình < 768px — FE/features/, FE/components/layout/, FE/styles.css
+- [ ] T117 Chạy thí nghiệm so sánh không flow vs có flow, ghi kết quả và chỉ ra flow đã giúp gì — specs/logs/comparison.md
+- [ ] T118 Chạy `/lite-check include code`, sửa lệch (qua `/change-request` nếu đụng RD/BD/DD) — —
+- [ ] T119 Chạy lại toàn bộ Checkpoint ở trên và lệnh coverage cuối; cập nhật báo cáo coverage — specs/ut/coverage/
+- [ ] T120 Export chat log của mọi phiên vào thư mục chat — specs/logs/chat/
+
+---
+
+## Dependencies
+
+Phase 0 (flow) → Phase 1 (skeleton) → Phase 2 (foundation) → US1 → US2 → US3 → US4 → Polish.
+
+- Thứ tự entity Sách → Thành viên → Phiếu mượn là bắt buộc theo đề, nên US1–US4 làm tuần tự dù về kỹ thuật US1 và US2 độc lập.
+- US3 cần sách và thành viên có thật để demo (US1, US2). US4 dùng `LoansController` và `LoanListPage` của US3.
+- **Yêu cầu thay đổi** của người ra đề (chưa công bố): chạy `/change-request` → sửa product.md → architecture.md → `specs/dd/*.md` → commit tài liệu → `/lite-tasks` nối thêm task → `/lite-build`.
+- **Câu hỏi mở OQ-01..OQ-05** (product.md §9): nếu có câu trả lời khác giả định thì cũng đi qua `/change-request`.
+
+## Progress
+
+- Done: 17 / 120 (Phase 0: T011 chờ sửa settings.json, T019 chờ người điều phối duyệt)
