@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(library-management-be/**)",
+      "Edit(library-management-fe/**)",
+      "Edit(specs/product.md)",
+      "Edit(specs/architecture.md)",
+      "Edit(specs/dd/**)",
+      "Edit(specs/ut/**)",
+      "Edit(.claude/**)",
+      "Bash(git commit:*)",
+      "Bash(git checkout:*)",
+      "Bash(git reset:*)",
+      "Bash(git restore:*)",
+      "Bash(sed -i:*)"
+    ]
+  }
+}
