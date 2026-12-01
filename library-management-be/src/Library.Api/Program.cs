@@ -1,6 +1,10 @@
 using Library.Api.Data;
 using Library.Api.Dtos.Common;
 using Library.Api.Errors;
+using Library.Api.Repositories;
+using Library.Api.Repositories.Interfaces;
+using Library.Api.Services;
+using Library.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,12 +22,18 @@ builder.Services
 builder.Services.AddDbContext<LibraryDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddSingleton(TimeProvider.System);
 
+builder.Services.AddScoped<CodeGenerator>();
+builder.Services.AddScoped<IBookRepository, BookRepository>();
+builder.Services.AddScoped<IBookService, BookService>();
+
 var app = builder.Build();
 
-// Chưa dùng migrations: tạo bảng nếu chưa có (architecture.md §2).
+// Chưa dùng migrations: tạo bảng nếu chưa có, rồi seed dữ liệu mẫu (architecture.md §2, §7).
 using (var scope = app.Services.CreateScope())
 {
-    scope.ServiceProvider.GetRequiredService<LibraryDbContext>().Database.EnsureCreated();
+    var context = scope.ServiceProvider.GetRequiredService<LibraryDbContext>();
+    context.Database.EnsureCreated();
+    SeedData.Seed(context);
 }
 
 app.UseMiddleware<ErrorHandlingMiddleware>();

@@ -91,22 +91,22 @@
 **Independent test**: chỉ với màn hình Sách, thêm một sách, tìm thấy nó, sửa số lượng rồi xoá nó.
 
 - [X] T048 [US1] Viết DD Sách: luồng xử lý từng API, validate từng trường, thứ tự kiểm tra luật, danh sách tệp code và test sẽ tạo — specs/dd/book.md
-- [ ] T049 [US1] 🚦 Cổng DD: người điều phối duyệt, đặt `**Status**: Approved`, ghi nhật ký, commit — specs/dd/book.md, specs/logs/journal.md
-- [ ] T050 [P] [US1] Tạo `BookDto`, `CreateBookRequest`, `UpdateBookRequest` — API/Dtos/BookDtos.cs
-- [ ] T051 [US1] Tạo `IBookRepository` + `BookRepository`: `SearchAsync` (ILIKE tên/tác giả + thể loại, bỏ bản ghi đã xoá), `GetCategoriesAsync`, `CountActiveLoansAsync` — API/Repositories/Interfaces/IBookRepository.cs, API/Repositories/BookRepository.cs
-- [ ] T052 [US1] Tạo `IBookService` + `BookService` cho FR-001..FR-009 theo thứ tự trong DD (data-model `Book.Code`, `Book.Title`, `Book.Author`, `Book.Category`, `Book.Quantity`, `Book.IsDeleted`) — API/Services/Interfaces/IBookService.cs, API/Services/BookService.cs
-- [ ] T053 [US1] Tạo `BooksController` với 7 API sách ở §5.1; đăng ký DI — API/Controllers/BooksController.cs, API/Program.cs
-- [ ] T054 [US1] Test danh sách/tìm/lọc: `FR001_lists_books_with_available`, `FR002_*`, `FR003_*` — TEST/Books/BookServiceTests.cs
-- [ ] T055 [US1] Test thêm/sửa: `FR004_*` (mã điền sẵn, sai định dạng, trùng kể cả đã xoá), `FR005_*`, `FR006_code_not_editable`, `FR007_rejects_quantity_below_active_loans` — TEST/Books/BookServiceTests.cs
-- [ ] T056 [US1] Test xoá: `BR04_rejects_delete_book_with_active_loan`, `FR009_soft_deleted_book_hidden_but_kept_on_loans` — TEST/Books/BookServiceTests.cs
-- [ ] T057 [US1] Test API sách: mã HTTP 201/200/404/409 và `error.code` đúng §5.3 — TEST/Api/ApiTests.cs
-- [ ] T058 [US1] Seed khoảng 10 sách, 4 thể loại — API/Data/SeedData.cs, API/Program.cs
-- [ ] T059 [P] [US1] Tạo `booksApi` (list, categories, next-code, create, update, delete; tag `Books`) — FE/features/books/booksApi.ts
-- [ ] T060 [US1] Tạo `BookListPage`: bảng, ô tìm trên header (debounce), lọc thể loại, phân trang, trạng thái loading/rỗng/lỗi — FE/features/books/BookListPage.tsx
-- [ ] T061 [US1] Tạo `BookForm` (dialog 2 cột; mã điền sẵn, khoá khi sửa; lỗi theo trường) và nối nút Thêm/Sửa — FE/features/books/BookForm.tsx, FE/features/books/BookListPage.tsx
-- [ ] T062 [US1] Nối Xoá qua `ConfirmDialog`, hiện lỗi `BOOK_HAS_ACTIVE_LOANS` — FE/features/books/BookListPage.tsx
-- [ ] T063 [US1] Test FE: `BookListPage` hiện dòng sách và hiện ErrorBanner khi API lỗi — FE/features/books/BookListPage.test.tsx
-- [ ] T064 [US1] 🚦 Cổng Code + UT: chạy `dotnet test` (kèm coverage) và `npm test` thật, dán kết quả vào nhật ký — specs/logs/journal.md
+- [X] T049 [US1] 🚦 Cổng DD: người điều phối duyệt, đặt `**Status**: Approved`, ghi nhật ký, commit — specs/dd/book.md, specs/logs/journal.md
+- [X] T050 [P] [US1] Tạo `BookDto`, `CreateBookRequest`, `UpdateBookRequest` — API/Dtos/BookDtos.cs
+- [X] T051 [US1] Tạo `IBookRepository` + `BookRepository`: `SearchAsync` (ILIKE tên/tác giả + thể loại, bỏ bản ghi đã xoá), `GetCategoriesAsync`, `CountActiveLoansAsync` — API/Repositories/Interfaces/IBookRepository.cs, API/Repositories/BookRepository.cs
+- [X] T052 [US1] Tạo `IBookService` + `BookService` cho FR-001..FR-009 theo thứ tự trong DD (data-model `Book.Code`, `Book.Title`, `Book.Author`, `Book.Category`, `Book.Quantity`, `Book.IsDeleted`) — API/Services/Interfaces/IBookService.cs, API/Services/BookService.cs
+- [X] T053 [US1] Tạo `BooksController` với 7 API sách ở §5.1; đăng ký DI — API/Controllers/BooksController.cs, API/Program.cs
+- [X] T054 [US1] Test danh sách/tìm/lọc: `FR001_lists_books_with_available`, `FR002_*`, `FR003_*` — TEST/Books/BookServiceTests.cs
+- [X] T055 [US1] Test thêm/sửa: `FR004_*` (mã điền sẵn, sai định dạng, trùng kể cả đã xoá), `FR005_*`, `FR006_code_not_editable`, `FR007_rejects_quantity_below_active_loans` — TEST/Books/BookServiceTests.cs
+- [X] T056 [US1] Test xoá: `BR04_rejects_delete_book_with_active_loan`, `FR009_soft_deleted_book_hidden_but_kept_on_loans` — TEST/Books/BookServiceTests.cs
+- [X] T057 [US1] Test API sách: mã HTTP 201/200/404/409 và `error.code` đúng §5.3 — TEST/Api/ApiTests.cs
+- [X] T058 [US1] Seed khoảng 10 sách, 4 thể loại — API/Data/SeedData.cs, API/Program.cs
+- [X] T059 [P] [US1] Tạo `booksApi` (list, categories, next-code, create, update, delete; tag `Books`) — FE/features/books/booksApi.ts
+- [X] T060 [US1] Tạo `BookListPage`: bảng, ô tìm trên header (debounce), lọc thể loại, phân trang, trạng thái loading/rỗng/lỗi — FE/features/books/BookListPage.tsx
+- [X] T061 [US1] Tạo `BookForm` (dialog 2 cột; mã điền sẵn, khoá khi sửa; lỗi theo trường) và nối nút Thêm/Sửa — FE/features/books/BookForm.tsx, FE/features/books/BookListPage.tsx
+- [X] T062 [US1] Nối Xoá qua `ConfirmDialog`, hiện lỗi `BOOK_HAS_ACTIVE_LOANS` — FE/features/books/BookListPage.tsx
+- [X] T063 [US1] Test FE: `BookListPage` hiện dòng sách và hiện ErrorBanner khi API lỗi — FE/features/books/BookListPage.test.tsx
+- [X] T064 [US1] 🚦 Cổng Code + UT: chạy `dotnet test` (kèm coverage) và `npm test` thật, dán kết quả vào nhật ký — specs/logs/journal.md
 - [ ] T065 [US1] 🚦 Cổng Review: mở phiên Reviewer riêng, chạy `/review-entity book`; nếu REQUEST CHANGES thì Dev sửa và review lại tới khi APPROVE — specs/review/book.md
 - [ ] T066 [US1] 🚦 Cổng QA: ma trận 10 kịch bản chấp nhận US1 ↔ test, báo cáo coverage HTML — specs/ut/book.md, specs/ut/coverage/
 - [ ] T067 [US1] 🚦 Nghiệm thu: người điều phối kiểm checkpoint, ghi nhật ký, commit — specs/logs/journal.md
@@ -216,4 +216,4 @@ Phase 0 (flow) → Phase 1 (skeleton) → Phase 2 (foundation) → US1 → US2 �
 
 ## Progress
 
-- Done: 48 / 120 (Phase 0, 1, 2 xong; Phase 3: DD Sách đã viết (T048), chờ cổng duyệt DD T049)
+- Done: 64 / 120 (Phase 0–2 xong; Phase 3: T048–T064 xong, chờ cổng Review T065 ở phiên Reviewer riêng)

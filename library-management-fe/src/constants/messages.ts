@@ -7,6 +7,11 @@ export const MESSAGES = {
   confirm: 'Xác nhận',
   cancel: 'Huỷ',
   close: 'Đóng',
+  save: 'Lưu',
+  edit: 'Sửa',
+  delete: 'Xoá',
+  allCategories: 'Tất cả thể loại',
+  addBook: '+ Thêm sách',
   prevPage: '‹ Trước',
   nextPage: 'Sau ›',
   // Dùng khi lỗi không đến từ ApiResponse (mất mạng, máy chủ không trả JSON); khớp INTERNAL_ERROR ở §5.3.

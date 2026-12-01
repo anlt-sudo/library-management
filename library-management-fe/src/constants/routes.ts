@@ -4,3 +4,6 @@ export const ROUTES = {
   members: '/members',
   loans: '/loans',
 } as const
+
+// Tham số URL giữ từ khoá của ô tìm trên Header.
+export const SEARCH_PARAM = 'q'

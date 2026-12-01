@@ -1,5 +1,5 @@
-import { useLocation } from 'react-router-dom'
-import { ROUTES } from '../../constants/routes'
+import { useLocation, useSearchParams } from 'react-router-dom'
+import { ROUTES, SEARCH_PARAM } from '../../constants/routes'
 
 const PAGE_TITLES: Record<string, string> = {
   [ROUTES.books]: 'Sách',
@@ -12,12 +12,24 @@ const SEARCHABLE = new Set<string>([ROUTES.books, ROUTES.members])
 
 export default function Header() {
   const { pathname } = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  // Từ khoá nằm trên URL (?q=) để màn hình đọc lại bằng useSearchParams; đổi màn hình là tự xoá.
+  const onSearchChange = (value: string) =>
+    setSearchParams(value ? { [SEARCH_PARAM]: value } : {}, { replace: true })
 
   return (
     <header className="header">
       <h1 className="header__title">{PAGE_TITLES[pathname] ?? ''}</h1>
       {SEARCHABLE.has(pathname) && (
-        <input className="header__search" type="search" placeholder="Tìm kiếm…" aria-label="Tìm kiếm" />
+        <input
+          className="header__search"
+          type="search"
+          placeholder="Tìm kiếm…"
+          aria-label="Tìm kiếm"
+          value={searchParams.get(SEARCH_PARAM) ?? ''}
+          onChange={(event) => onSearchChange(event.target.value)}
+        />
       )}
     </header>
   )

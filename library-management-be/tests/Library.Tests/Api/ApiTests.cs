@@ -5,7 +5,6 @@ using Library.Api.Errors;
 using Library.Tests.TestSupport;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Library.Tests.Api;
@@ -19,11 +18,9 @@ public class ApiTests : IDisposable
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.ConfigureAppConfiguration((_, config) =>
-                config.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["ConnectionStrings:Library"] = postgres.ConnectionString,
-                }));
+            // UseSetting, không dùng ConfigureAppConfiguration: Program.cs đọc chuỗi kết nối trước builder.Build(),
+            // lúc đó cấu hình thêm bằng ConfigureAppConfiguration chưa có hiệu lực nên test sẽ ghi vào DB dev.
+            builder.UseSetting("ConnectionStrings:Library", postgres.ConnectionString);
             builder.ConfigureTestServices(services =>
                 services.AddControllers().AddApplicationPart(typeof(ProbeController).Assembly));
         });
@@ -115,6 +112,141 @@ public class ApiTests : IDisposable
             Assert.InRange(ErrorHandlingMiddleware.StatusFor(code), 400, 599);
         }
     }
+
+    // ---- Sách (T057). Mọi test API dùng chung một database nên mỗi test dùng mã riêng B09xx. ----
+
+    [Fact]
+    public async Task Books_post_returns_201_with_api_response()
+    {
+        var response = await _factory.CreateClient().PostAsync("/api/books", BookBody("B0901"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+        var data = json.RootElement.GetProperty("data");
+        Assert.Equal("B0901", data.GetProperty("code").GetString());
+        Assert.Equal(2, data.GetProperty("available").GetInt32());
+    }
+
+    [Fact]
+    public async Task Books_get_unknown_returns_404_book_not_found()
+    {
+        var response = await _factory.CreateClient().GetAsync("/api/books/B0999");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        Assert.Equal(ErrorCodes.BookNotFound, json.RootElement.GetProperty("error").GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Books_post_duplicate_returns_409()
+    {
+        var client = _factory.CreateClient();
+        await client.PostAsync("/api/books", BookBody("B0902"));
+
+        var response = await client.PostAsync("/api/books", BookBody("B0902"));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        var error = json.RootElement.GetProperty("error");
+        Assert.Equal(ErrorCodes.BookCodeDuplicate, error.GetProperty("code").GetString());
+        Assert.Equal("code", error.GetProperty("field").GetString());
+    }
+
+    [Fact]
+    public async Task Books_post_invalid_returns_400_with_field()
+    {
+        var response = await _factory.CreateClient().PostAsync("/api/books", BookBody("B0903", title: " "));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        var error = json.RootElement.GetProperty("error");
+        Assert.Equal(ErrorCodes.ValidationRequired, error.GetProperty("code").GetString());
+        Assert.Equal("title", error.GetProperty("field").GetString());
+        Assert.Equal("Vui lòng nhập tên sách.", error.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task Books_put_and_delete_return_200()
+    {
+        var client = _factory.CreateClient();
+        await client.PostAsync("/api/books", BookBody("B0904"));
+
+        var put = await client.PutAsync("/api/books/B0904", BookBody("B0000", title: "Tên mới", quantity: 7));
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+        using (var json = await ReadJsonAsync(put))
+        {
+            var data = json.RootElement.GetProperty("data");
+            Assert.Equal("B0904", data.GetProperty("code").GetString());
+            Assert.Equal("Tên mới", data.GetProperty("title").GetString());
+            Assert.Equal(7, data.GetProperty("quantity").GetInt32());
+        }
+
+        var delete = await client.DeleteAsync("/api/books/B0904");
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+        using (var json = await ReadJsonAsync(delete))
+        {
+            Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+            Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("data").ValueKind);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/books/B0904")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Books_list_next_code_and_categories_return_200()
+    {
+        var client = _factory.CreateClient();
+
+        var nextCode = await client.GetAsync("/api/books/next-code");
+        Assert.Equal(HttpStatusCode.OK, nextCode.StatusCode);
+        using (var json = await ReadJsonAsync(nextCode))
+        {
+            Assert.Matches("^B[0-9]{4}$", json.RootElement.GetProperty("data").GetProperty("code").GetString());
+        }
+
+        var categories = await client.GetAsync("/api/books/categories");
+        Assert.Equal(HttpStatusCode.OK, categories.StatusCode);
+        using (var json = await ReadJsonAsync(categories))
+        {
+            Assert.Equal(JsonValueKind.Array, json.RootElement.GetProperty("data").ValueKind);
+        }
+
+        var list = await client.GetAsync("/api/books?search=t%C3%B4%20ho%C3%A0i");
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        using (var json = await ReadJsonAsync(list))
+        {
+            Assert.Equal(JsonValueKind.Array, json.RootElement.GetProperty("data").ValueKind);
+        }
+    }
+
+    [Fact]
+    public async Task Books_post_quantity_with_wrong_json_type_returns_INVALID_REQUEST()
+    {
+        var content = new StringContent(
+            """{"code":"B0905","title":"A","author":"B","category":"C","quantity":1.5}""",
+            Encoding.UTF8,
+            "application/json");
+
+        var response = await _factory.CreateClient().PostAsync("/api/books", content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        Assert.Equal(ErrorCodes.InvalidRequest, json.RootElement.GetProperty("error").GetProperty("code").GetString());
+    }
+
+    private static StringContent BookBody(string code, string title = "Nhà giả kim", int quantity = 2) =>
+        new(
+            JsonSerializer.Serialize(new
+            {
+                code,
+                title,
+                author = "Paulo Coelho",
+                category = "Văn học nước ngoài",
+                quantity,
+            }),
+            Encoding.UTF8,
+            "application/json");
 
     private static async Task<JsonDocument> ReadJsonAsync(HttpResponseMessage response) =>
         JsonDocument.Parse(await response.Content.ReadAsStringAsync());
