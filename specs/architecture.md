@@ -42,12 +42,13 @@ npm create vite@latest library-management-fe -- --template react-ts
 ```
 
 Gói NuGet thêm sau scaffold:
-- `Library.Api`: `Npgsql.EntityFrameworkCore.PostgreSQL` (bản 8.x, cùng major với EF Core 8).
-- `Library.Tests`: `coverlet.msbuild`, `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.Extensions.TimeProvider.Testing`, `Testcontainers.PostgreSql`.
+- `Library.Api`: `Npgsql.EntityFrameworkCore.PostgreSQL` 8.0.11 (cùng major với EF Core 8). Gỡ `Swashbuckle.AspNetCore` mà template `webapi` thêm sẵn (không có Swagger trong phạm vi).
+- `Library.Tests`: `coverlet.msbuild` (gỡ `coverlet.collector` có sẵn trong template xunit), `Microsoft.AspNetCore.Mvc.Testing` 8.0.34, `Microsoft.Extensions.TimeProvider.Testing`, `Testcontainers.PostgreSql`.
 
 Gói npm thêm sau scaffold:
 - `@reduxjs/toolkit`, `react-redux`, `react-router-dom`.
-- Dev: `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `jsdom`.
+- Dev: `vitest`, `@testing-library/react`, `@testing-library/dom` (peer dependency bắt buộc của `@testing-library/react`), `@testing-library/jest-dom`, `jsdom`.
+- Lint FE dùng `oxlint` (`npm run lint`) do `create-vite` hiện tại sinh sẵn; test chạy bằng `npm test` = `vitest run`.
 
 Công cụ cục bộ: `dotnet-reportgenerator-globaltool`, khai báo trong `.config/dotnet-tools.json` (`dotnet new tool-manifest`).
 
@@ -97,7 +98,7 @@ library-management/
 │   │   │   ├── BookService.cs
 │   │   │   ├── MemberService.cs
 │   │   │   ├── LoanService.cs
-│   │   │   └── CodeGenerator.cs
+│   │   │   └── CodeGenerator.cs       # Next(prefix, maxCode, kind), NextAsync(repository, prefix, kind)
 │   │   ├── Repositories/
 │   │   │   ├── Interfaces/        # IBaseRepository, IBookRepository, IMemberRepository, ILoanRepository
 │   │   │   ├── BaseRepository.cs
@@ -126,6 +127,7 @@ library-management/
     └── src/
         ├── main.tsx
         ├── App.tsx                # layout + routes
+        ├── test-setup.ts          # nạp jest-dom cho Vitest
         ├── styles.css
         ├── app/                   # store.ts, uiSlice.ts (thông báo lỗi/thành công)
         ├── config/                # env.ts: đọc VITE_API_BASE_URL (mặc định /api)
@@ -162,10 +164,11 @@ Controller ──► I*Service ──► I*Repository ──► LibraryDbContext
 | Kiểu | Vị trí | Nội dung |
 |------|--------|----------|
 | `BaseEntity` | `Domain/` | `int Id`, `string Code`. `Book`, `Member`, `Loan` kế thừa |
+| `ISoftDeletable` | `Domain/` | `bool IsDeleted`. `Book`, `Member` cài đặt; `BaseRepository` dựa vào đây để lọc bản ghi đã xoá |
 | `BaseDto` | `Dtos/Common/` | `string Code`. `BookDto`, `MemberDto`, `LoanDto` kế thừa |
 | `ApiResponse<T>` | `Dtos/Common/` | `bool Success`, `T? Data`, `ApiError? Error`; hàm tạo nhanh `Ok(data)`, `Fail(error)` |
 | `ApiError` | `Dtos/Common/` | `string Code`, `string Message`, `string? Field` |
-| `IBaseRepository<TEntity>` (`where TEntity : BaseEntity`) | `Repositories/Interfaces/` | `GetByCodeAsync(code)` — bỏ qua bản ghi đã xoá mềm; `CodeExistsAsync(code)` — tính cả bản ghi đã xoá; `GetMaxCodeAsync()` — tính cả bản ghi đã xoá; `AddAsync(entity)`; `Update(entity)`; `SaveChangesAsync()` |
+| `IBaseRepository<TEntity>` (`where TEntity : BaseEntity`) | `Repositories/Interfaces/` | `GetByCodeAsync(code)` — bỏ qua bản ghi đã xoá mềm; `CodeExistsAsync(code)` — tính cả bản ghi đã xoá; `GetMaxCodeAsync()` — mã lớn nhất (`string?`, `null` khi chưa có), tính cả bản ghi đã xoá; `AddAsync(entity)`; `Update(entity)`; `SaveChangesAsync()` |
 | `BaseRepository<TEntity>` | `Repositories/` | Cài đặt chung của `IBaseRepository` trên `LibraryDbContext` |
 | `IBaseService<TDto, TCreateRequest, TUpdateRequest>` (`where TDto : BaseDto`) | `Services/Interfaces/` | `GetByCodeAsync(code)`, `GetNextCodeAsync()`, `CreateAsync(request)`, `UpdateAsync(code, request)`, `DeleteAsync(code)` |
 
@@ -501,10 +504,14 @@ Expected:
 - 2026-12-01 **Giao diện theo `specs/ui-templates/`, chỉ lấy bố cục và phong cách** — theo yêu cầu người dùng. Ánh xạ mẫu → màn hình, biến màu và phần bỏ đi ghi ở §5.2. Thêm phân trang phía frontend 10 dòng/trang theo mẫu, API không đổi (alternatives: phân trang ở API — chưa cần với vài trăm bản ghi).
 - 2026-12-01 **Bổ sung vào cây §3 các tệp của Bước 0**: `specs/README.md`, `.claude/settings.reviewer.json`, `.claude/hooks/require-approved-dd.sh`, `.claude/rules/`, `.lite/` — để mọi task trong tasks.md trỏ tới tệp có trong cây (alternatives: để tệp flow ngoài BD).
 - 2026-12-01 **Frontend thêm `config/`, `constants/`, `hooks/`; không thêm `context/`** — theo yêu cầu người dùng; trạng thái dùng chung đã nằm trong Redux store, Context là thừa (alternatives: React Context cho thông báo).
+- 2026-12-01 **Phase 1: giữ mặc định của `create-vite` (oxlint, TypeScript 7, Vite 8, Vitest 5) thay cho ESLint; gỡ Swashbuckle và `coverlet.collector`; thêm `@testing-library/dom`** — dùng đúng bản scaffold sinh ra, không tự thêm Swagger (ngoài phạm vi); `coverlet.collector` trùng chức năng với `coverlet.msbuild` đã chọn ở trên (alternatives: cài ESLint thay oxlint — thêm phụ thuộc không cần).
+- 2026-12-01 **Phase 2: thêm `ISoftDeletable`; `ErrorMessages` dùng chỗ giữ `{field}`, `{n}`, `{kind}`, `{code}`, `{email}`, `{title}`; test lỗi dùng `ProbeController` chỉ có trong test** — `IBaseRepository.GetByCodeAsync` phải bỏ qua bản ghi xoá mềm nhưng `Loan` không xoá mềm, nên cần một dấu hiệu chung; chỗ giữ viết bằng ASCII để `BusinessException` truyền `args` theo tên; chưa có API nghiệp vụ nên cần một endpoint ném lỗi để test `ErrorHandlingMiddleware` (alternatives: thêm `IsDeleted` vào `BaseEntity` — ép `Loan` có trường không dùng).
+- 2026-12-01 **Bảng §5.3 có 25 mã lỗi (tasks.md T036 ghi nhầm 26)** — đếm lại theo bảng, sửa số trong T036; code và bảng khớp 25/25 về mã, thông báo, HTTP status.
+- 2026-12-01 **`launchSettings.json` chỉ giữ profile `http` cổng 5080, không mở trình duyệt** — khớp proxy của Vite; bỏ profile https/IIS Express của template.
 
 ## 12. Risks & Open Questions
 
-- **Máy hiện tại chưa có .NET SDK, và Node đang là v16** → cài .NET 8 SDK và Node 20 LTS trở lên trước Phase 0. Ghi phiên bản thực tế vào README.
+- **Môi trường máy dev**: .NET SDK 8.0.425 nằm ở `~/.dotnet` (chưa có trong PATH mặc định), Node mặc định là v16 nên phải `nvm use 22` trước khi chạy lệnh FE. Ghi phiên bản thực tế vào README.
 - **Cần Docker để chạy app và để chạy test** (Testcontainers). Người chấm phải có Docker mới chạy lại được coverage → ghi rõ yêu cầu Docker ở đầu README; kiểm tra Docker đang chạy trên máy trước Phase 0.
 - **Ảnh mẫu UI là của một UI kit ngân hàng** → chỉ lấy bố cục và phong cách; không đưa logo, tên thương hiệu hay ảnh người vào app. Màu ở §5.2 là ước lượng từ ảnh.
 - **.NET 8 hết hỗ trợ chính thức từ tháng 11/2026** → chấp nhận cho bài tập theo chỉ định của người dùng; ghi nhận ở đây. Nếu đổi sang .NET 10 thì ghi vào Decisions Log.

@@ -25,7 +25,7 @@
 - [X] T008 [P] Viết vai Reviewer: chỉ đọc code và tài liệu, chỉ ghi `specs/review/<entity>.md`, kết luận APPROVE hoặc REQUEST CHANGES kèm danh sách lỗi; checklist gồm khớp BD/DD, sửa ngoài phạm vi, không dùng `DateTime.Now` trong `Services/`/`Domain/` (FR-032), tên test có mã — .claude/agents/reviewer.md
 - [X] T009 [P] Viết vai QA: lập ma trận kịch bản chấp nhận ↔ test, chạy test + coverage thật, chỉ ghi `specs/ut/` — .claude/agents/qa.md
 - [X] T010 Viết hook chặn Edit/Write vào tệp code của một entity (nhận diện theo `Book`/`Member`/`Loan` trong đường dẫn) khi `specs/dd/<entity>.md` chưa có `**Status**: Approved` — .claude/hooks/require-approved-dd.sh
-- [ ] T011 Đăng ký hook ở `PreToolUse` cho `Edit|Write`; thêm `permissions.deny` cho lệnh nguy hiểm (`rm -rf`, `git push --force`, `git reset --hard`) và cho việc sửa `.env` — .claude/settings.json
+- [X] T011 Đăng ký hook ở `PreToolUse` cho `Edit|Write`; thêm `permissions.deny` cho lệnh nguy hiểm (`rm -rf`, `git push --force`, `git reset --hard`) và cho việc sửa `.env` — .claude/settings.json
 - [X] T012 Viết cấu hình cho phiên Reviewer: deny `Edit`/`Write` trên `library-management-be/**`, `library-management-fe/**`, `specs/product.md`, `specs/architecture.md`, `specs/dd/**`, `specs/ut/**` — .claude/settings.reviewer.json
 - [X] T013 Viết skill thêm entity: chạy lần lượt Bước 3–7 cho một entity truyền vào (DD → code + UT → nhắc mở phiên Reviewer → QA → nghiệm thu), dừng ở mỗi cổng — .claude/skills/add-entity/SKILL.md
 - [X] T014 [P] Viết skill review: Reviewer đọc DD + diff của entity, ghi báo cáo theo mẫu cố định — .claude/skills/review-entity/SKILL.md
@@ -33,7 +33,7 @@
 - [X] T016 Viết README cho người đọc: sơ đồ flow, cách gọi từng skill/vai, cách mở phiên Reviewer (`claude --settings .claude/settings.reviewer.json`), bảng các luật được ép buộc — specs/README.md
 - [X] T017 Cập nhật AGENTS.md: thêm 5 vai, thứ tự cổng duyệt, vị trí `dd/`, `review/`, `ut/`, `logs/`; giữ CLAUDE.md một dòng — AGENTS.md
 - [X] T018 Thử và ghi bằng chứng 2 luật ép buộc: (1) ghi `API/Services/BookService.cs` khi chưa có DD → hook chặn; (2) phiên Reviewer sửa một tệp trong `library-management-be/` → bị từ chối — specs/logs/journal.md
-- [ ] T019 🚦 Cổng Bước 0: người điều phối duyệt flow, ghi nhật ký, commit — specs/logs/journal.md
+- [X] T019 🚦 Cổng Bước 0: người điều phối duyệt flow, ghi nhật ký, commit — specs/logs/journal.md
 
 **Checkpoint**: `/agents` liệt kê đủ 5 vai; gõ `/add-entity`, `/review-entity`, `/change-request`, `/lite-build` đều nhận lệnh; nhật ký có 4 dòng cổng (Bước 0, principles, RD, BD) và 2 dòng bằng chứng bị chặn.
 
@@ -43,20 +43,20 @@
 
 **Goal**: CSDL chạy trong Docker; backend và frontend khởi động được, có một test xanh mỗi bên, đúng cây thư mục §3.
 
-- [ ] T020 Tạo `docker-compose.yml` theo architecture §7, `.env.example` và `.gitignore` (bỏ `.env`, `bin/`, `obj/`, `node_modules/`, `TestResults/`, coverage tạm) — docker-compose.yml, .env.example, .gitignore
-- [ ] T021 Scaffold backend bằng các lệnh `dotnet new` ở architecture §2 — library-management-be/
-- [ ] T022 Thêm gói NuGet theo §2; xoá mẫu WeatherForecast; cố định `http://localhost:5080` — API/Library.Api.csproj, TEST/Library.Tests.csproj, API/Properties/launchSettings.json
-- [ ] T023 Tạo `BaseDto`, `ApiResponse<T>`, `ApiError` (architecture §3.1) — API/Dtos/Common/
-- [ ] T024 Tạo `GET /api/health` trả `ApiResponse` với `{ status: "ok" }` — API/Controllers/HealthController.cs
-- [ ] T025 Đọc chuỗi kết nối `ConnectionStrings:Library`, đăng ký `TimeProvider.System` — API/Program.cs, API/appsettings.json, API/appsettings.Development.json
-- [ ] T026 Tạo `PostgresFixture` (Testcontainers, `postgres:16`) và smoke test gọi `/api/health` qua `WebApplicationFactory` — TEST/TestSupport/PostgresFixture.cs, TEST/Api/ApiTests.cs
-- [ ] T027 [P] Tạo tool manifest và cài `dotnet-reportgenerator-globaltool` — .config/dotnet-tools.json
-- [ ] T028 Scaffold frontend bằng `npm create vite@latest library-management-fe -- --template react-ts`, cài các gói npm ở §2 — library-management-fe/
-- [ ] T029 Cấu hình proxy `/api` → `http://localhost:5080`, Vitest (jsdom) và smoke test render `App` — library-management-fe/vite.config.ts, FE/App.test.tsx
-- [ ] T030 [P] Tạo `config/env.ts` đọc `VITE_API_BASE_URL` và `.env.example` của frontend — FE/config/env.ts, library-management-fe/.env.example
-- [ ] T031 Tạo Redux store, `baseApi` RTK Query rỗng, `useAppDispatch`/`useAppSelector` — FE/app/store.ts, FE/api/baseApi.ts, FE/hooks/
-- [ ] T032 Dựng `AppLayout` (Sidebar + Header) theo §5.2 với biến CSS ở `:root`; 3 route trống `/books`, `/members`, `/loans`; `/` chuyển tới `/books` — FE/components/layout/, FE/styles.css, FE/App.tsx, FE/constants/routes.ts
-- [ ] T033 Ghi lệnh chạy, test, lint thật (`docker compose up -d db`, `dotnet run`, `dotnet test …`, `dotnet format --verify-no-changes`, `npm run dev`, `npm test`, `npm run lint`) vào mục Commands — AGENTS.md
+- [X] T020 Tạo `docker-compose.yml` theo architecture §7, `.env.example` và `.gitignore` (bỏ `.env`, `bin/`, `obj/`, `node_modules/`, `TestResults/`, coverage tạm) — docker-compose.yml, .env.example, .gitignore
+- [X] T021 Scaffold backend bằng các lệnh `dotnet new` ở architecture §2 — library-management-be/
+- [X] T022 Thêm gói NuGet theo §2; xoá mẫu WeatherForecast; cố định `http://localhost:5080` — API/Library.Api.csproj, TEST/Library.Tests.csproj, API/Properties/launchSettings.json
+- [X] T023 Tạo `BaseDto`, `ApiResponse<T>`, `ApiError` (architecture §3.1) — API/Dtos/Common/
+- [X] T024 Tạo `GET /api/health` trả `ApiResponse` với `{ status: "ok" }` — API/Controllers/HealthController.cs
+- [X] T025 Đọc chuỗi kết nối `ConnectionStrings:Library`, đăng ký `TimeProvider.System` — API/Program.cs, API/appsettings.json, API/appsettings.Development.json
+- [X] T026 Tạo `PostgresFixture` (Testcontainers, `postgres:16`) và smoke test gọi `/api/health` qua `WebApplicationFactory` — TEST/TestSupport/PostgresFixture.cs, TEST/Api/ApiTests.cs
+- [X] T027 [P] Tạo tool manifest và cài `dotnet-reportgenerator-globaltool` — .config/dotnet-tools.json
+- [X] T028 Scaffold frontend bằng `npm create vite@latest library-management-fe -- --template react-ts`, cài các gói npm ở §2 — library-management-fe/
+- [X] T029 Cấu hình proxy `/api` → `http://localhost:5080`, Vitest (jsdom) và smoke test render `App` — library-management-fe/vite.config.ts, FE/App.test.tsx
+- [X] T030 [P] Tạo `config/env.ts` đọc `VITE_API_BASE_URL` và `.env.example` của frontend — FE/config/env.ts, library-management-fe/.env.example
+- [X] T031 Tạo Redux store, `baseApi` RTK Query rỗng, `useAppDispatch`/`useAppSelector` — FE/app/store.ts, FE/api/baseApi.ts, FE/hooks/
+- [X] T032 Dựng `AppLayout` (Sidebar + Header) theo §5.2 với biến CSS ở `:root`; 3 route trống `/books`, `/members`, `/loans`; `/` chuyển tới `/books` — FE/components/layout/, FE/styles.css, FE/App.tsx, FE/constants/routes.ts
+- [X] T033 Ghi lệnh chạy, test, lint thật (`docker compose up -d db`, `dotnet run`, `dotnet test …`, `dotnet format --verify-no-changes`, `npm run dev`, `npm test`, `npm run lint`) vào mục Commands — AGENTS.md
 
 **Checkpoint**: `docker compose up -d db` → `docker compose ps` báo `healthy`; `dotnet run --project src/Library.Api` → `curl localhost:5080/api/health` trả `{"success":true,...}`; `npm run dev` → `localhost:5173` hiện sidebar 3 mục; `dotnet test` và `npm test` đều xanh.
 
@@ -66,20 +66,20 @@
 
 **Goal**: phần dùng chung cho cả 4 story: 3 entity và DbContext, lớp nền repository/service, xử lý lỗi, sinh mã, "hôm nay", và các thành phần UI dùng chung.
 
-- [ ] T034 Tạo `BaseEntity` và 3 entity (data-model `Book.*`, `Member.*`, `Loan.*`), enum `LoanStatus` — API/Domain/
-- [ ] T035 Tạo `LibraryDbContext`: 3 `DbSet`, index unique `Book.Code`, `Member.Code`, `Loan.Code`, index unique có điều kiện `Member.Email` (chưa xoá), khoá ngoại không cascade; gọi `EnsureCreated()` khi khởi động — API/Data/LibraryDbContext.cs, API/Program.cs
-- [ ] T036 Tạo `ErrorCodes` và `ErrorMessages` với đủ 26 mã của bảng §5.3 — API/Errors/ErrorCodes.cs, API/Errors/ErrorMessages.cs
-- [ ] T037 Tạo `BusinessException` và `ErrorHandlingMiddleware` (map HTTP status theo §5.3, `INTERNAL_ERROR` cho lỗi lạ); trả `INVALID_REQUEST` khi model binding/JSON sai — API/Errors/, API/Program.cs
-- [ ] T038 Tạo `IBaseRepository<TEntity>` và `BaseRepository<TEntity>` (architecture §3.1) — API/Repositories/Interfaces/IBaseRepository.cs, API/Repositories/BaseRepository.cs
-- [ ] T039 [P] Tạo `IBaseService<TDto, TCreateRequest, TUpdateRequest>` — API/Services/Interfaces/IBaseService.cs
-- [ ] T040 Tạo `CodeGenerator` (mã kế tiếp theo tiền tố, tính cả bản ghi đã xoá, `CODE_EXHAUSTED` khi vượt 9999) — API/Services/CodeGenerator.cs
-- [ ] T041 Tạo `TestDb` (mỗi test một database riêng trên `PostgresFixture`) và helper `FakeTimeProvider` đặt "hôm nay" — TEST/TestSupport/
-- [ ] T042 Test `CodeGenerator`: mã đầu tiên, mã kế tiếp sau mã đã xoá, `CODE_EXHAUSTED` — TEST/Books/CodeGeneratorTests.cs
-- [ ] T043 Test xử lý lỗi qua API: dạng `ApiResponse` khi lỗi, `INVALID_REQUEST` với JSON sai kiểu, `INTERNAL_ERROR` không lộ chi tiết (FR030) — TEST/Api/ApiTests.cs
-- [ ] T044 [P] Tạo kiểu TS `ApiResponse`, `ApiError`, DTO; `baseApi` bóc `data`/`error`; hook `useApiError` — FE/api/types.ts, FE/api/baseApi.ts, FE/hooks/useApiError.ts
-- [ ] T045 [P] Tạo `uiSlice` (thông báo) và `ErrorBanner` hiện `[MÃ_LỖI] thông báo` — FE/app/uiSlice.ts, FE/components/ErrorBanner.tsx
-- [ ] T046 [P] Tạo `Modal`, `ConfirmDialog`, `FormField` (lỗi dưới ô nhập), `EmptyState`, `Pagination` (10 dòng/trang), `useDebounce`, `constants/messages.ts` — FE/components/, FE/hooks/useDebounce.ts, FE/constants/messages.ts
-- [ ] T047 Test FE: `ErrorBanner` hiện mã lỗi; `Pagination` chuyển trang — FE/components/ErrorBanner.test.tsx, FE/components/Pagination.test.tsx
+- [X] T034 Tạo `BaseEntity` và 3 entity (data-model `Book.*`, `Member.*`, `Loan.*`), enum `LoanStatus` — API/Domain/
+- [X] T035 Tạo `LibraryDbContext`: 3 `DbSet`, index unique `Book.Code`, `Member.Code`, `Loan.Code`, index unique có điều kiện `Member.Email` (chưa xoá), khoá ngoại không cascade; gọi `EnsureCreated()` khi khởi động — API/Data/LibraryDbContext.cs, API/Program.cs
+- [X] T036 Tạo `ErrorCodes` và `ErrorMessages` với đủ 25 mã của bảng §5.3 — API/Errors/ErrorCodes.cs, API/Errors/ErrorMessages.cs
+- [X] T037 Tạo `BusinessException` và `ErrorHandlingMiddleware` (map HTTP status theo §5.3, `INTERNAL_ERROR` cho lỗi lạ); trả `INVALID_REQUEST` khi model binding/JSON sai — API/Errors/, API/Program.cs
+- [X] T038 Tạo `IBaseRepository<TEntity>` và `BaseRepository<TEntity>` (architecture §3.1) — API/Repositories/Interfaces/IBaseRepository.cs, API/Repositories/BaseRepository.cs
+- [X] T039 [P] Tạo `IBaseService<TDto, TCreateRequest, TUpdateRequest>` — API/Services/Interfaces/IBaseService.cs
+- [X] T040 Tạo `CodeGenerator` (mã kế tiếp theo tiền tố, tính cả bản ghi đã xoá, `CODE_EXHAUSTED` khi vượt 9999) — API/Services/CodeGenerator.cs
+- [X] T041 Tạo `TestDb` (mỗi test một database riêng trên `PostgresFixture`) và helper `FakeTimeProvider` đặt "hôm nay" — TEST/TestSupport/
+- [X] T042 Test `CodeGenerator`: mã đầu tiên, mã kế tiếp sau mã đã xoá, `CODE_EXHAUSTED` — TEST/Books/CodeGeneratorTests.cs
+- [X] T043 Test xử lý lỗi qua API: dạng `ApiResponse` khi lỗi, `INVALID_REQUEST` với JSON sai kiểu, `INTERNAL_ERROR` không lộ chi tiết (FR030) — TEST/Api/ApiTests.cs
+- [X] T044 [P] Tạo kiểu TS `ApiResponse`, `ApiError`, DTO; `baseApi` bóc `data`/`error`; hook `useApiError` — FE/api/types.ts, FE/api/baseApi.ts, FE/hooks/useApiError.ts
+- [X] T045 [P] Tạo `uiSlice` (thông báo) và `ErrorBanner` hiện `[MÃ_LỖI] thông báo` — FE/app/uiSlice.ts, FE/components/ErrorBanner.tsx
+- [X] T046 [P] Tạo `Modal`, `ConfirmDialog`, `FormField` (lỗi dưới ô nhập), `EmptyState`, `Pagination` (10 dòng/trang), `useDebounce`, `constants/messages.ts` — FE/components/, FE/hooks/useDebounce.ts, FE/constants/messages.ts
+- [X] T047 Test FE: `ErrorBanner` hiện mã lỗi; `Pagination` chuyển trang — FE/components/ErrorBanner.test.tsx, FE/components/Pagination.test.tsx
 
 **Checkpoint**: `dotnet run` tạo được 3 bảng trong PostgreSQL (`docker compose exec db psql -U library -c '\dt'`); `dotnet test` xanh gồm test CodeGenerator và test xử lý lỗi; `npm test` xanh.
 
@@ -90,7 +90,7 @@
 **Goal**: thủ thư xem, tìm, lọc, thêm, sửa, xoá sách.
 **Independent test**: chỉ với màn hình Sách, thêm một sách, tìm thấy nó, sửa số lượng rồi xoá nó.
 
-- [ ] T048 [US1] Viết DD Sách: luồng xử lý từng API, validate từng trường, thứ tự kiểm tra luật, danh sách tệp code và test sẽ tạo — specs/dd/book.md
+- [X] T048 [US1] Viết DD Sách: luồng xử lý từng API, validate từng trường, thứ tự kiểm tra luật, danh sách tệp code và test sẽ tạo — specs/dd/book.md
 - [ ] T049 [US1] 🚦 Cổng DD: người điều phối duyệt, đặt `**Status**: Approved`, ghi nhật ký, commit — specs/dd/book.md, specs/logs/journal.md
 - [ ] T050 [P] [US1] Tạo `BookDto`, `CreateBookRequest`, `UpdateBookRequest` — API/Dtos/BookDtos.cs
 - [ ] T051 [US1] Tạo `IBookRepository` + `BookRepository`: `SearchAsync` (ILIKE tên/tác giả + thể loại, bỏ bản ghi đã xoá), `GetCategoriesAsync`, `CountActiveLoansAsync` — API/Repositories/Interfaces/IBookRepository.cs, API/Repositories/BookRepository.cs
@@ -216,4 +216,4 @@ Phase 0 (flow) → Phase 1 (skeleton) → Phase 2 (foundation) → US1 → US2 �
 
 ## Progress
 
-- Done: 17 / 120 (Phase 0: T011 chờ sửa settings.json, T019 chờ người điều phối duyệt)
+- Done: 48 / 120 (Phase 0, 1, 2 xong; Phase 3: DD Sách đã viết (T048), chờ cổng duyệt DD T049)

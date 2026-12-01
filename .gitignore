@@ -1,0 +1,29 @@
+# Secrets (giữ .env.example)
+.env
+.env.*
+!.env.example
+
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+.vs/
+
+# Coverage tạm (báo cáo HTML ở specs/ut/coverage/ được commit)
+coverage.cobertura.xml
+coverage.json
+**/coverage/lcov*
+library-management-fe/coverage/
+
+# Node
+node_modules/
+dist/
+*.log
+
+# IDE / OS
+.idea/
+.DS_Store
+
+# Claude Code (cục bộ)
+.claude/settings.local.json

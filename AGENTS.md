@@ -20,4 +20,23 @@ Reuse skills: `/add-entity <entity>`, `/review-entity <entity>` (separate sessio
 Bugs or new requirements: update RD/BD/DD first, get approval, commit docs, then code.
 
 ## Commands
-<!-- filled in during Phase 1 of tasks.md (T033) -->
+
+Cần Docker đang chạy, .NET 8 SDK, Node 20+ (máy này: `nvm use 22`; .NET ở `~/.dotnet`, thêm vào PATH: `export DOTNET_ROOT=$HOME/.dotnet PATH="$HOME/.dotnet:$HOME/.dotnet/tools:$PATH"`).
+
+```bash
+docker compose up -d db                               # PostgreSQL, đợi `docker compose ps` báo healthy
+
+cd library-management-be
+dotnet run --project src/Library.Api                  # API tại http://localhost:5080
+dotnet test                                           # test BE (Testcontainers tự bật PostgreSQL)
+dotnet format --verify-no-changes                     # lint/format BE
+dotnet tool restore                                   # cài reportgenerator (khi cần báo cáo coverage)
+
+cd library-management-fe
+npm run dev                                           # http://localhost:5173, proxy /api → :5080
+npm test                                              # Vitest (vitest run)
+npm run lint                                          # oxlint
+npm run build                                         # tsc -b && vite build
+```
+
+Coverage BE (ngưỡng 80% dùng từ Phase 3, khi đã có service): xem architecture.md §9.
