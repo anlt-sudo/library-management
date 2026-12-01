@@ -24,7 +24,9 @@ Bugs or new requirements: update RD/BD/DD first, get approval, commit docs, then
 Cần Docker đang chạy, .NET 8 SDK, Node 20+ (máy này: `nvm use 22`; .NET ở `~/.dotnet`, thêm vào PATH: `export DOTNET_ROOT=$HOME/.dotnet PATH="$HOME/.dotnet:$HOME/.dotnet/tools:$PATH"`).
 
 ```bash
-docker compose up -d db                               # PostgreSQL, đợi `docker compose ps` báo healthy
+docker compose up -d --build                          # db + api (backend tại http://localhost:5080)
+docker compose up -d db                               # chỉ PostgreSQL, khi sửa code BE rồi `dotnet run`
+docker compose stop api                               # trước khi `dotnet run` (cùng cổng 5080)
 
 cd library-management-be
 dotnet run --project src/Library.Api                  # API tại http://localhost:5080

@@ -16,5 +16,20 @@ services:
       timeout: 3s
       retries: 10
 
+  # Backend (architecture.md §7). Không chạy cùng lúc với `dotnet run` vì cùng cổng 5080.
+  api:
+    build: ./library-management-be
+    container_name: library-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_HTTP_PORTS: "5080"
+      # "Hôm nay" (FR-032) theo giờ Việt Nam; image mặc định chạy UTC.
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
+      ConnectionStrings__Library: Host=db;Port=5432;Database=${POSTGRES_DB:-library};Username=${POSTGRES_USER:-library};Password=${POSTGRES_PASSWORD:-library_dev}
+    ports:
+      - "${API_PORT:-5080}:5080"
+
 volumes:
   library-pgdata:
