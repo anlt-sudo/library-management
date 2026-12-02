@@ -2,10 +2,18 @@ using Library.Api.Domain;
 
 namespace Library.Api.Data;
 
-// Dữ liệu mẫu (architecture.md §7, dd/book.md §4). Chỉ chạy khi bảng Books chưa có dòng nào (kể cả đã xoá).
+// Dữ liệu mẫu (architecture.md §7, dd/book.md §4, dd/member.md §4). Mỗi bảng chỉ seed khi chưa có dòng nào (kể cả đã xoá).
 public static class SeedData
 {
-    public static void Seed(LibraryDbContext context)
+    public static void Seed(LibraryDbContext context, TimeProvider timeProvider)
+    {
+        var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
+
+        SeedBooks(context);
+        SeedMembers(context, today);
+    }
+
+    private static void SeedBooks(LibraryDbContext context)
     {
         if (context.Books.Any())
         {
@@ -26,6 +34,24 @@ public static class SeedData
         context.SaveChanges();
     }
 
+    // Kiểm tra riêng bảng Members để DB đã có sách từ Phase 3 vẫn nhận được thành viên.
+    private static void SeedMembers(LibraryDbContext context, DateOnly today)
+    {
+        if (context.Members.Any())
+        {
+            return;
+        }
+
+        context.Members.AddRange(
+            NewMember("M0001", "Nguyễn Văn An", "an.nguyen@example.com", today.AddDays(-120)),
+            NewMember("M0002", "Trần Thị Bình", "binh.tran@example.com", today.AddDays(-100)),
+            NewMember("M0003", "Lê Hoàng Cường", "cuong.le@example.com", today.AddDays(-80)),
+            NewMember("M0004", "Phạm Thu Dung", "dung.pham@example.com", today.AddDays(-60)),
+            NewMember("M0005", "Hoàng Minh Đức", "duc.hoang@example.com", today.AddDays(-45)),
+            NewMember("M0006", "Vũ Ngọc Hà", "ha.vu@example.com", today.AddDays(-30)));
+        context.SaveChanges();
+    }
+
     private static Book NewBook(string code, string title, string author, string category, int quantity) => new()
     {
         Code = code,
@@ -33,5 +59,13 @@ public static class SeedData
         Author = author,
         Category = category,
         Quantity = quantity,
+    };
+
+    private static Member NewMember(string code, string fullName, string email, DateOnly registeredDate) => new()
+    {
+        Code = code,
+        FullName = fullName,
+        Email = email,
+        RegisteredDate = registeredDate,
     };
 }

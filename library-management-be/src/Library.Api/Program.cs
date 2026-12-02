@@ -25,6 +25,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<CodeGenerator>();
 builder.Services.AddScoped<IBookRepository, BookRepository>();
 builder.Services.AddScoped<IBookService, BookService>();
+builder.Services.AddScoped<IMemberRepository, MemberRepository>();
+builder.Services.AddScoped<IMemberService, MemberService>();
 
 var app = builder.Build();
 
@@ -33,7 +35,7 @@ using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<LibraryDbContext>();
     context.Database.EnsureCreated();
-    SeedData.Seed(context);
+    SeedData.Seed(context, scope.ServiceProvider.GetRequiredService<TimeProvider>());
 }
 
 app.UseMiddleware<ErrorHandlingMiddleware>();

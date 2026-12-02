@@ -122,19 +122,19 @@
 
 - [X] T068 [US2] Viết DD Thành viên (luồng, validate, thứ tự kiểm tra luật, tệp và test sẽ tạo) — specs/dd/member.md
 - [X] T069 [US2] 🚦 Cổng DD: duyệt, `**Status**: Approved`, ghi nhật ký, commit — specs/dd/member.md, specs/logs/journal.md
-- [ ] T070 [P] [US2] Tạo `MemberDto`, `CreateMemberRequest`, `UpdateMemberRequest` — API/Dtos/MemberDtos.cs
-- [ ] T071 [US2] Tạo `IMemberRepository` + `MemberRepository`: `SearchAsync` (ILIKE họ tên/email), `EmailExistsAsync`, `CountActiveLoansAsync` — API/Repositories/Interfaces/IMemberRepository.cs, API/Repositories/MemberRepository.cs
-- [ ] T072 [US2] Tạo `IMemberService` + `MemberService` cho FR-010..FR-016 theo DD (data-model `Member.Code`, `Member.FullName`, `Member.Email`, `Member.RegisteredDate`, `Member.IsDeleted`) — API/Services/Interfaces/IMemberService.cs, API/Services/MemberService.cs
-- [ ] T073 [US2] Tạo `MembersController` với 6 API thành viên ở §5.1; đăng ký DI — API/Controllers/MembersController.cs, API/Program.cs
-- [ ] T074 [US2] Test danh sách/tìm/thêm: `FR010_*`, `FR011_*`, `FR012_registered_date_is_today` (dùng FakeTimeProvider), `FR013_*` (email sai định dạng, trùng, chữ hoa/thường) — TEST/Members/MemberServiceTests.cs
-- [ ] T075 [US2] Test sửa/xoá: `FR014_*`, `BR04_FR015_rejects_delete_member_with_active_loan`, `FR016_*` — TEST/Members/MemberServiceTests.cs
-- [ ] T076 [US2] Test API thành viên: mã HTTP và `error.code` — TEST/Api/ApiTests.cs
-- [ ] T077 [US2] Seed khoảng 6 thành viên — API/Data/SeedData.cs
-- [ ] T078 [P] [US2] Tạo `membersApi` (tag `Members`) — FE/features/members/membersApi.ts
-- [ ] T079 [US2] Tạo `MemberListPage`: bảng, ô tìm trên header, phân trang, loading/rỗng/lỗi; Xoá qua `ConfirmDialog` — FE/features/members/MemberListPage.tsx
-- [ ] T080 [US2] Tạo `MemberForm` (dialog 2 cột; mã điền sẵn, khoá khi sửa; lỗi theo trường) — FE/features/members/MemberForm.tsx
-- [ ] T081 [US2] Test FE: `MemberForm` hiện lỗi `MEMBER_EMAIL_DUPLICATE` dưới ô email — FE/features/members/MemberForm.test.tsx
-- [ ] T082 [US2] 🚦 Cổng Code + UT: chạy test thật, dán kết quả — specs/logs/journal.md
+- [X] T070 [P] [US2] Tạo `MemberDto`, `CreateMemberRequest`, `UpdateMemberRequest` — API/Dtos/MemberDtos.cs
+- [X] T071 [US2] Tạo `IMemberRepository` + `MemberRepository`: `SearchAsync` (ILIKE họ tên/email), `EmailExistsAsync`, `CountActiveLoansAsync` — API/Repositories/Interfaces/IMemberRepository.cs, API/Repositories/MemberRepository.cs
+- [X] T072 [US2] Tạo `IMemberService` + `MemberService` cho FR-010..FR-016 theo DD (data-model `Member.Code`, `Member.FullName`, `Member.Email`, `Member.RegisteredDate`, `Member.IsDeleted`) — API/Services/Interfaces/IMemberService.cs, API/Services/MemberService.cs
+- [X] T073 [US2] Tạo `MembersController` với 6 API thành viên ở §5.1; đăng ký DI — API/Controllers/MembersController.cs, API/Program.cs
+- [X] T074 [US2] Test danh sách/tìm/thêm: `FR010_*`, `FR011_*`, `FR012_registered_date_is_today` (dùng FakeTimeProvider), `FR013_*` (email sai định dạng, trùng, chữ hoa/thường) — TEST/Members/MemberServiceTests.cs
+- [X] T075 [US2] Test sửa/xoá: `FR014_*`, `BR04_FR015_rejects_delete_member_with_active_loan`, `FR016_*` — TEST/Members/MemberServiceTests.cs
+- [X] T076 [US2] Test API thành viên: mã HTTP và `error.code` — TEST/Api/ApiTests.cs
+- [X] T077 [US2] Seed khoảng 6 thành viên — API/Data/SeedData.cs
+- [X] T078 [P] [US2] Tạo `membersApi` (tag `Members`) — FE/features/members/membersApi.ts
+- [X] T079 [US2] Tạo `MemberListPage`: bảng, ô tìm trên header, phân trang, loading/rỗng/lỗi; Xoá qua `ConfirmDialog` — FE/features/members/MemberListPage.tsx
+- [X] T080 [US2] Tạo `MemberForm` (dialog 2 cột; mã điền sẵn, khoá khi sửa; lỗi theo trường) — FE/features/members/MemberForm.tsx
+- [X] T081 [US2] Test FE: `MemberForm` hiện lỗi `MEMBER_EMAIL_DUPLICATE` dưới ô email — FE/features/members/MemberForm.test.tsx
+- [X] T082 [US2] 🚦 Cổng Code + UT: chạy test thật, dán kết quả — specs/logs/journal.md
 - [ ] T083 [US2] 🚦 Cổng Review: phiên Reviewer riêng, `/review-entity member`, lặp tới APPROVE — specs/review/member.md
 - [ ] T084 [US2] 🚦 Cổng QA: ma trận 8 kịch bản US2 ↔ test, coverage — specs/ut/member.md, specs/ut/coverage/
 - [ ] T085 [US2] 🚦 Nghiệm thu: ghi nhật ký, commit — specs/logs/journal.md
@@ -216,4 +216,4 @@ Phase 0 (flow) → Phase 1 (skeleton) → Phase 2 (foundation) → US1 → US2 �
 
 ## Progress
 
-- Done: 69 / 120 (Phase 0–3 xong; Phase 4: DD Thành viên đã duyệt, đang code)
+- Done: 82 / 120 (Phase 0–3 xong; Phase 4: T068–T082 xong, chờ Review T083 ở phiên riêng)

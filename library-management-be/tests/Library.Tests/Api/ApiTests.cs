@@ -235,6 +235,111 @@ public class ApiTests : IDisposable
         Assert.Equal(ErrorCodes.InvalidRequest, json.RootElement.GetProperty("error").GetProperty("code").GetString());
     }
 
+    // ---- Thành viên (T076). Mã M09xx và email riêng cho từng test để không đụng seed và nhau. ----
+
+    [Fact]
+    public async Task Members_post_returns_201_with_api_response()
+    {
+        var response = await _factory.CreateClient().PostAsync("/api/members", MemberBody("M0901", "m0901@example.com"));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+        var data = json.RootElement.GetProperty("data");
+        Assert.Equal("M0901", data.GetProperty("code").GetString());
+        Assert.Matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", data.GetProperty("registeredDate").GetString());
+        Assert.Equal(0, data.GetProperty("activeLoanCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Members_get_unknown_returns_404_member_not_found()
+    {
+        var response = await _factory.CreateClient().GetAsync("/api/members/M0999");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        Assert.Equal(ErrorCodes.MemberNotFound, json.RootElement.GetProperty("error").GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Members_post_duplicate_email_returns_409()
+    {
+        var client = _factory.CreateClient();
+        await client.PostAsync("/api/members", MemberBody("M0902", "m0902@example.com"));
+
+        var response = await client.PostAsync("/api/members", MemberBody("M0903", "M0902@Example.com"));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        var error = json.RootElement.GetProperty("error");
+        Assert.Equal(ErrorCodes.MemberEmailDuplicate, error.GetProperty("code").GetString());
+        Assert.Equal("email", error.GetProperty("field").GetString());
+    }
+
+    [Fact]
+    public async Task Members_post_invalid_email_returns_400_with_field()
+    {
+        var response = await _factory.CreateClient().PostAsync("/api/members", MemberBody("M0904", "khong-phai-email"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        var error = json.RootElement.GetProperty("error");
+        Assert.Equal(ErrorCodes.MemberEmailInvalid, error.GetProperty("code").GetString());
+        Assert.Equal("email", error.GetProperty("field").GetString());
+        Assert.Equal("Email không đúng định dạng.", error.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task Members_put_and_delete_return_200()
+    {
+        var client = _factory.CreateClient();
+        await client.PostAsync("/api/members", MemberBody("M0905", "m0905@example.com"));
+
+        var put = await client.PutAsync(
+            "/api/members/M0905", MemberBody("M0000", "m0905.moi@example.com", fullName: "Tên mới"));
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+        using (var json = await ReadJsonAsync(put))
+        {
+            var data = json.RootElement.GetProperty("data");
+            Assert.Equal("M0905", data.GetProperty("code").GetString());
+            Assert.Equal("Tên mới", data.GetProperty("fullName").GetString());
+            Assert.Equal("m0905.moi@example.com", data.GetProperty("email").GetString());
+        }
+
+        var delete = await client.DeleteAsync("/api/members/M0905");
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+        using (var json = await ReadJsonAsync(delete))
+        {
+            Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+            Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("data").ValueKind);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/members/M0905")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Members_list_and_next_code_return_200()
+    {
+        var client = _factory.CreateClient();
+
+        var nextCode = await client.GetAsync("/api/members/next-code");
+        Assert.Equal(HttpStatusCode.OK, nextCode.StatusCode);
+        using (var json = await ReadJsonAsync(nextCode))
+        {
+            Assert.Matches("^M[0-9]{4}$", json.RootElement.GetProperty("data").GetProperty("code").GetString());
+        }
+
+        var list = await client.GetAsync("/api/members?search=v%C4%83n%20an");
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        using (var json = await ReadJsonAsync(list))
+        {
+            Assert.Equal(JsonValueKind.Array, json.RootElement.GetProperty("data").ValueKind);
+        }
+    }
+
+    private static StringContent MemberBody(string code, string email, string fullName = "Nguyễn Văn An") =>
+        new(JsonSerializer.Serialize(new { code, fullName, email }), Encoding.UTF8, "application/json");
+
     private static StringContent BookBody(string code, string title = "Nhà giả kim", int quantity = 2) =>
         new(
             JsonSerializer.Serialize(new

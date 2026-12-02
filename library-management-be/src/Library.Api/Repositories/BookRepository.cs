@@ -7,8 +7,6 @@ namespace Library.Api.Repositories;
 
 public class BookRepository(LibraryDbContext context) : BaseRepository<Book>(context), IBookRepository
 {
-    private const string LikeEscape = "\\";
-
     public async Task<IReadOnlyList<(Book Book, int ActiveLoans)>> SearchAsync(string? search, string? category)
     {
         var query = Active;
@@ -44,7 +42,4 @@ public class BookRepository(LibraryDbContext context) : BaseRepository<Book>(con
 
     public Task<int> CountActiveLoansAsync(int bookId) =>
         Context.Loans.CountAsync(l => l.BookId == bookId && l.ReturnDate == null);
-
-    private static string EscapeLike(string value) =>
-        value.Replace(LikeEscape, LikeEscape + LikeEscape).Replace("%", LikeEscape + "%").Replace("_", LikeEscape + "_");
 }
