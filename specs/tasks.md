@@ -199,11 +199,11 @@
 **Goal**: `docker compose up -d --build` bật cả `db`, `api` và `web`; người chấm chỉ cần Docker để dùng app (architecture §2, §7, §9; nhật ký 2026-12-02). Không sửa code trong `FE/`.
 
 - [X] T121 🚦 Cổng duyệt BD (architecture §2, §3, §7, §9–§11): người điều phối duyệt, ghi nhật ký, commit chỉ tài liệu `docs:` — specs/architecture.md, specs/tasks.md, specs/logs/journal.md
-- [ ] T122 [P] Tạo Dockerfile hai tầng (`node:22-alpine` → `npm ci` → `npm run build`; `nginx:alpine` copy `dist/` và `nginx.conf`) và `.dockerignore` (bỏ `node_modules/`, `dist/`, `.env`) theo architecture §7 — library-management-fe/Dockerfile, library-management-fe/.dockerignore
-- [ ] T123 [P] Viết cấu hình nginx: phục vụ `/usr/share/nginx/html`, proxy `/api/` → `http://api:5080`, `try_files $uri /index.html` theo architecture §7 — library-management-fe/nginx.conf
-- [ ] T124 Thêm dịch vụ `web` (`build: ./library-management-fe`, `container_name: library-web`, `depends_on: api`, cổng `${WEB_PORT:-8080}:80`) và `WEB_PORT=8080` — docker-compose.yml, .env.example
-- [ ] T125 [P] Cập nhật README: Docker là yêu cầu duy nhất để chạy app, cách chạy cả app bằng compose (`http://localhost:8080`), Node chỉ cần khi sửa/test FE, `docker compose up -d --build web` sau khi sửa FE — README.md
-- [ ] T126 Chạy thật `docker compose up -d --build`, kiểm Checkpoint bên dưới, dán kết quả; commit code riêng sau commit tài liệu — specs/logs/journal.md
+- [X] T122 [P] Tạo Dockerfile hai tầng (`node:22-alpine` → `npm ci` → `npm run build`; `nginx:alpine` copy `dist/` và `nginx.conf`) và `.dockerignore` (bỏ `node_modules/`, `dist/`, `.env`) theo architecture §7 — library-management-fe/Dockerfile, library-management-fe/.dockerignore
+- [X] T123 [P] Viết cấu hình nginx: phục vụ `/usr/share/nginx/html`, proxy `/api/` → `http://api:5080`, `try_files $uri /index.html` theo architecture §7 — library-management-fe/nginx.conf
+- [X] T124 Thêm dịch vụ `web` (`build: ./library-management-fe`, `container_name: library-web`, `depends_on: api`, cổng `${WEB_PORT:-8080}:80`) và `WEB_PORT=8080` — docker-compose.yml, .env.example
+- [X] T125 [P] Cập nhật README: Docker là yêu cầu duy nhất để chạy app, cách chạy cả app bằng compose (`http://localhost:8080`), Node chỉ cần khi sửa/test FE, `docker compose up -d --build web` sau khi sửa FE — README.md
+- [X] T126 Chạy thật `docker compose up -d --build`, kiểm Checkpoint bên dưới, dán kết quả; commit code riêng sau commit tài liệu — specs/logs/journal.md
 
 **Checkpoint**: `docker compose up -d --build` → `docker compose ps` báo `library-db` healthy, `library-api` và `library-web` đang chạy; `curl localhost:8080/api/health` trả `{"success":true,...}`; mở `http://localhost:8080/loans` rồi tải lại trang vẫn thấy màn hình Phiếu mượn với dữ liệu seed; `npm run dev` vẫn chạy song song ở 5173.
 
@@ -233,4 +233,4 @@ Phase 0 (flow) → Phase 1 (skeleton) → Phase 2 (foundation) → US1 → US2 �
 
 ## Progress
 
-- Done: 116 / 126 (Phase 0–6 xong; Phase 7 — CR frontend trong compose: chưa bắt đầu, chờ cổng T121; Phase 8 Polish: T115 README, T116 rà UI xong; còn T117 thí nghiệm so sánh → T118 lite-check → T119 chạy lại checkpoint + coverage → T120 export chat)
+- Done: 122 / 126 (Phase 0–7 xong — Phase 7: frontend chạy bằng Docker Compose, dịch vụ `web` ở cổng 8080; Phase 8 Polish: T115 README, T116 rà UI xong; còn T117 thí nghiệm so sánh → T118 lite-check → T119 chạy lại checkpoint + coverage → T120 export chat)

@@ -8,8 +8,8 @@ Tài liệu thiết kế nằm trong [`specs/`](specs/): yêu cầu ([product.md
 
 | Công cụ | Phiên bản | Dùng để |
 |---------|-----------|---------|
-| Docker (có Docker Compose) | bản mới | Chạy PostgreSQL và backend; test backend (Testcontainers) |
-| Node.js | 20 LTS trở lên | Chạy và test frontend |
+| Docker (có Docker Compose) | bản mới | Chạy cả app (PostgreSQL, backend, frontend); test backend (Testcontainers) |
+| Node.js | 20 LTS trở lên | Chỉ khi chạy frontend bằng `npm run dev` hoặc chạy test frontend |
 | .NET SDK | 8.0 | Chỉ khi chạy backend bằng `dotnet run` hoặc chạy test backend |
 
 ## Cài và chạy
@@ -19,18 +19,22 @@ git clone <repo> library-management && cd library-management
 cp .env.example .env            # tuỳ chọn: đổi mật khẩu, cổng, múi giờ
 ```
 
-**1. Database + backend** (Docker Compose):
+Chạy cả app bằng Docker Compose (chỉ cần Docker):
 
 ```bash
-docker compose up -d --build    # db ở localhost:5432, api ở http://localhost:5080
-docker compose ps               # library-db: healthy, library-api: running
-curl http://localhost:5080/api/health
+docker compose up -d --build    # db ở localhost:5432, api ở http://localhost:5080, web ở http://localhost:8080
+docker compose ps               # library-db: healthy, library-api và library-web: running
+curl http://localhost:8080/api/health
 # {"success":true,"data":{"status":"ok"},"error":null}
 ```
 
+Mở http://localhost:8080. Có 3 màn hình: **Sách**, **Thành viên**, **Phiếu mượn**.
+
 Lần khởi động đầu, backend tự tạo bảng và dữ liệu mẫu: khoảng 10 sách, 6 thành viên, phiếu ở cả 3 trạng thái (có phiếu quá hạn).
 
-**2. Frontend** (terminal khác):
+### Khi sửa code frontend
+
+Chạy Vite dev server (terminal khác). Cổng 5173 không trùng container `web` (8080), nên chạy song song được:
 
 ```bash
 cd library-management-fe
@@ -38,7 +42,7 @@ npm install
 npm run dev                     # http://localhost:5173 (proxy /api → :5080)
 ```
 
-Mở http://localhost:5173. Có 3 màn hình: **Sách**, **Thành viên**, **Phiếu mượn**.
+Sau khi sửa, muốn chạy lại bằng compose thì dùng `docker compose up -d --build web`.
 
 ### Khi sửa code backend
 
@@ -101,6 +105,7 @@ Các biến trong `.env` (mẫu ở [`.env.example`](.env.example)):
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | `library`, `library`, `library_dev` | Database của container `db` |
 | `POSTGRES_PORT` | `5432` | Cổng PostgreSQL mở ra máy |
 | `API_PORT` | `5080` | Cổng backend mở ra máy |
+| `WEB_PORT` | `8080` | Cổng frontend (container `web`) mở ra máy |
 | `TZ` | `Asia/Ho_Chi_Minh` | Múi giờ backend dùng để tính "hôm nay" |
 
 Frontend đọc địa chỉ API từ `VITE_API_BASE_URL` (mặc định `/api`).
