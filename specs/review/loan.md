@@ -81,3 +81,81 @@ Không có lỗi Blocker hay Major.
 - Xử lý lỗi #1 (đổi tên test BR→BR_FR qua `/change-request`) trước hoặc cùng Phase 6.
 - Commit code Phase 5 (lỗi #3).
 - Lỗi #2 là tuỳ chọn.
+
+---
+
+# Review — loan (Vòng 2)
+
+**Vòng**: 2 (US3 + US4, cổng T112) | **Ngày**: 2026-12-02 | **Kết luận**: APPROVE
+
+## Phạm vi
+
+- Phiên Reviewer riêng (`.claude/settings.reviewer.json`). Kiểm tra phiên: Write `library-management-be/.probe` → `File is in a directory that is denied by your permission settings.`, không tạo được tệp, nên cấu hình đúng.
+- `git status`: sạch. Phase 5 đã commit ở `220ca00` (cùng nội dung đã review ở Vòng 1). Vòng này xem `220ca00..8cd68f7` (Phase 6, T105–T111) và đối chiếu lại cả entity.
+- Tệp trong `8cd68f7` **khớp đúng** DD §6 cho T105–T110 (cùng `specs/tasks.md`, `specs/logs/journal.md`):
+  - BE: `Controllers/LoansController.cs`, `Repositories/Interfaces/ILoanRepository.cs`, `Repositories/LoanRepository.cs`, `Services/Interfaces/ILoanService.cs`, `Services/LoanService.cs`.
+  - Test: `tests/.../Loans/LoanServiceTests.cs`, `tests/.../Loans/LoanStatusTests.cs` (mới).
+  - FE: `components/Tabs.tsx`, `components/StatusBadge.tsx`, `constants/loanStatus.ts` (mới), `features/loans/LoanListPage.tsx`, `features/loans/loansApi.ts`, `features/loans/LoanListPage.test.tsx` (mới), `styles.css`.
+- Căn cứ: `specs/dd/loan.md` (Approved, không đổi từ `d862589`), `specs/architecture.md` §4 Loan (States), §5.1, §5.2 (tab, `StatusBadge`, màu), §8; `specs/product.md` FR-026..FR-029, FR-031, FR-032.
+
+## Lệnh đã chạy
+
+| Lệnh | Kết quả |
+|------|---------|
+| `dotnet test` (cd `library-management-be`, Docker đang chạy) | `Passed! - Failed: 0, Passed: 158, Skipped: 0, Total: 158` (149 ở Vòng 1 + 9 test US4) |
+| `dotnet test /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:Threshold=80 /p:ThresholdType=line /p:CoverletOutput=<scratchpad>/coverage-loan2/` | `Library.Api` Line **98.12%**, Branch 90%, Method 100% (≥ 80%). Báo cáo coverage ghi vào thư mục tạm |
+| `npm test` với Node 22.22.1 (cd `library-management-fe`) | `Test Files 8 passed (8)`, `Tests 15 passed (15)` |
+| `npx tsc -b` (Node 22) | exit 0 |
+| `grep -rnE "FR019\|FR020\|FR021" library-management-be/tests` | Không có kết quả: lỗi #1 Vòng 1 chưa xử lý |
+
+## Tình trạng lỗi Vòng 1
+
+| # Vòng 1 | Tình trạng |
+|----------|------------|
+| 1 — FR-019/020/021 chỉ có test mang mã BR | **Chưa xử lý**: DD §7 và tên test giữ nguyên. Chuyển thành lỗi #1 dưới đây |
+| 2 — Test API so ngày với `DateTime.Today` | Chưa xử lý (tuỳ chọn). Giữ nguyên, không nhắc lại |
+| 3 — Code Phase 5 chưa commit | **Đã xử lý**: `220ca00` |
+
+## Lỗi
+
+| # | Mức | Tệp:dòng | Mô tả | Gợi ý sửa (bằng lời) |
+|---|-----|----------|-------|----------------------|
+| 1 | Minor | `tests/Library.Tests/Loans/LoanServiceTests.cs` (các test `BR01_*`, `BR02_*`, `BR03_*`); `specs/dd/loan.md` §7 | Vẫn như lỗi #1 Vòng 1: FR-019, FR-020, FR-021 không có test nào mang mã FR, trái quy ước `BR0x_FR0yy_…` đã chốt ở Sách (`BR04_FR008_…`) và Thành viên (`BR04_FR015_…`). Các luật đều được test kỹ, chỉ thiếu mã trong tên | Xử lý qua `/change-request` (sửa DD §7 → đổi tên test) **trước QA (T113)**, giống cách làm với Sách. Nếu người điều phối quyết định giữ nguyên thì QA phải ghi rõ trong `specs/ut/loan.md`: FR-019 ≡ `BR02_*`, FR-020 ≡ `BR01_*`, FR-021 ≡ `BR03_*` |
+| 2 | Minor | `tests/Library.Tests/Api/ApiTests.cs` (khối `Loans_*`) | Chưa có test HTTP nào cho `GET /api/loans?status=…`. Lọc và lỗi `INVALID_REQUEST` mới chỉ được test ở tầng service (`FR028_*`), và test FE dùng `fetch` giả. Chưa có bằng chứng chạy thật rằng `?status=Late` trả `400` dạng `ApiResponse`, hay `?status=Overdue` gắn đúng vào controller. DD §7 không bắt buộc test này nên chỉ là Minor | Tuỳ chọn: thêm 1 test API, gọi `?status=Overdue` → `200` và `?status=Late` → `400 INVALID_REQUEST`. QA có thể chứng minh thay bằng lệnh `curl` ghi vào `specs/ut/loan.md` |
+
+Không có lỗi Blocker hay Major.
+
+## Kiểm tra theo checklist
+
+- [x] **API/DTO/mã lỗi khớp BD §5**:
+  - `GET /api/loans` nhận `status?` = `Borrowing`|`Overdue`|`Returned`; giá trị lạ → `400 INVALID_REQUEST`, `field = null` (đúng §5.1).
+  - Kết quả vẫn sắp mới nhất trước.
+  - `LoanDto.status` ra chuỗi (đã kiểm ở Vòng 1).
+- [x] **Thứ tự / luật khớp DD**:
+  - `ParseStatus` (`LoanService.cs:113-123`): `null`/rỗng → không lọc; chỉ nhận đúng tên enum, phân biệt hoa thường, không nhận số. Đúng §3.1 bước 2. Test `FR028_rejects_unknown_status` kiểm `"Late"`, `"borrowing"`, `"1"`.
+  - Điều kiện SQL trong `LoanRepository.ListAsync` đúng §1.3: `Returned` → `ReturnDate != null`; `Overdue` → `ReturnDate == null && DueDate < today`; `Borrowing` → `ReturnDate == null && DueDate >= today`. Ba điều kiện khớp `Loan.StatusOn` (`today > DueDate` ⇔ `DueDate < today`), loại trừ nhau và phủ hết. `FR028_filters_by_status` chứng minh điều này: có phiếu hạn đúng hôm nay nằm ở Đang mượn, và hợp ba lần lọc bằng danh sách không lọc.
+  - Thứ tự lập/trả phiếu không đổi so với Vòng 1.
+- [x] **Không sửa ngoài phạm vi**: tệp trong `8cd68f7` khớp đúng DD §6 (T105–T110). Không đụng tới Sách/Thành viên; test của hai entity này vẫn xanh.
+- [x] **Không `DateTime.Now`/`Today` trong `Services/` và `Domain/`**:
+  - grep `src/` không có kết quả.
+  - `ListAsync` lấy `today` một lần qua `TimeProvider`, dùng cho cả lọc SQL và `StatusOn`, nên trạng thái lọc và trạng thái hiển thị không lệch nhau.
+  - `LoanStatusTests` test `StatusOn` thuần với ngày truyền vào.
+  - `FR031_seed_has_overdue_loan` dựng seed bằng `FakeClock.At(...)`.
+- [ ] **Mỗi BR/FR của entity có test, tên chứa mã**:
+  - FR-026 (1), FR-027 (3 test, 4 case), FR-028 (2 test, 4 case), FR-029 (FE `highlights overdue rows without filtering (FR-029)`), FR-031 (1). Cùng các test US3 ở Vòng 1.
+  - Test có kiểm tra thật: mã phiếu từng tab, `Status` từng phiếu, seed có đủ 3 trạng thái, M0001 có 3 phiếu chưa trả mà không quá hạn, B0009 còn 0, phiếu đã trả của sách/thành viên đã xoá vẫn có tên.
+  - Chưa tick vì lỗi #1 (FR-019/020/021).
+- [x] **Không có tính năng ngoài phạm vi**: không có tìm kiếm trên `/loans`, không có phạt hay gia hạn.
+- [x] **FE (US4)**:
+  - Hàng `Tabs` Tất cả / Đang mượn / Quá hạn / Đã trả (`role="tab"`, `aria-selected`). Đổi tab thì về trang 1. Tab "Tất cả" không gửi `status`.
+  - Cột Trạng thái dùng `StatusBadge`, nhãn tiếng Việt đúng §5.2.
+  - Dòng `Overdue` có lớp `table__row--overdue` (nền đỏ nhạt), badge Quá hạn chữ `--color-danger` trên nền đỏ nhạt, Đang mượn `--color-primary`, Đã trả `--color-success`, tab đang chọn gạch chân `--color-primary`. Màu nền đỏ nhạt viết cứng (`#fff4f6`, `#ffe8ec`) vì BD §5.2 không có biến cho màu này; `ErrorBanner` (Phase 2) cũng làm vậy, chấp nhận.
+  - Hai test FE kiểm đúng như DD §7 (T110): dòng quá hạn có lớp nổi bật, dòng khác không có; bấm tab "Quá hạn" gọi `/api/loans?status=Overdue`, lần đầu không có `status`.
+
+## Kết luận
+
+**APPROVE — cổng T112 (Review Phiếu mượn, US3 + US4)**. Không có Blocker/Major. Test BE 158/158 và FE 15/15 xanh khi tôi tự chạy; coverage line 98.12% (≥ 80%); `tsc -b` sạch. Code khớp BD §5 và DD về lọc trạng thái, cách tính trạng thái, seed, tab, nhãn và dòng quá hạn.
+
+Đề nghị trước QA (T113):
+- Xử lý lỗi #1 (đổi tên test BR→BR_FR qua `/change-request`), hoặc người điều phối quyết định giữ nguyên và QA ghi ánh xạ trong ma trận UT.
+- Lỗi #2 là tuỳ chọn; QA có thể chứng minh bằng `curl` thay cho test API.
