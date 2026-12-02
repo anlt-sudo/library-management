@@ -1,7 +1,7 @@
 # DD — Sách (Book)
 
 **Status**: Approved
-**Created**: 2026-12-01 | **Based on**: specs/product.md (US1, FR-001..FR-009, BR-04), specs/architecture.md (§3.1, §4 Book, §5.1, §5.2, §5.3)
+**Created**: 2026-12-01 | **Updated**: 2026-12-02 (§6, §7 theo Review vòng 1, lỗi #1, #3) | **Based on**: specs/product.md (US1, FR-001..FR-009, BR-04), specs/architecture.md (§3.1, §4 Book, §5.1, §5.2, §5.3)
 **Tasks**: T050–T063 (specs/tasks.md, Phase 3)
 
 > DD chỉ chốt những gì BD để ngỏ: luồng từng API, cách validate từng trường, **thứ tự kiểm tra luật**, tệp và test sẽ tạo. Luật của trường lấy từ architecture §4 (`Book.*`), mã lỗi và thông báo lấy từ §5.3; không đặt thêm mã lỗi mới.
@@ -155,7 +155,11 @@ FE không tự kiểm tra luật nghiệp vụ (BD §1); chỉ dùng thuộc tí
 | T057 | `TEST/Api/ApiTests.cs` |
 | T058 | `API/Data/SeedData.cs`, `API/Program.cs` |
 | T059–T062 | `FE/features/books/booksApi.ts`, `BookListPage.tsx`, `BookForm.tsx`; `FE/App.tsx` (gắn route `/books`) |
-| T063 | `FE/features/books/BookListPage.test.tsx` |
+| T060 (dùng chung) | `FE/components/layout/Header.tsx` (ô tìm ghi từ khoá vào `?q=`), `FE/constants/routes.ts` (`SEARCH_PARAM`) — architecture §11 |
+| T060–T062 (dùng chung) | `FE/constants/messages.ts` (nhãn Lưu, Sửa, Xoá, "Tất cả thể loại", "+ Thêm sách"), `FE/styles.css` (`.toolbar`, `.card`, `.table`, `.input`, `.form-grid`, `.btn--sm`, `.btn--outline-danger`) |
+| T063 | `FE/features/books/BookListPage.test.tsx`; `FE/test-setup.ts` (`Request` ghép URL tương đối với `location.origin`, architecture §11) |
+
+Các tệp "dùng chung" ở trên không riêng của Sách; entity sau dùng lại và chỉ thêm vào, không đổi hành vi đã có. (updated 2026-12-02, Review #1)
 
 ## 7. Test sẽ có
 
@@ -187,7 +191,7 @@ Test service dựng `BookService` với `BookRepository` thật trên `TestDb` (
 | `FR006_update_unknown_or_deleted_book_not_found` | Sửa mã không có / đã xoá → `BOOK_NOT_FOUND` | — |
 | `FR007_rejects_quantity_below_active_loans` | SL 5, 3 phiếu chưa trả, sửa thành 2 → `BOOK_QUANTITY_BELOW_ON_LOAN`, thông báo có "(3)" | US1-8 |
 | `FR007_allows_quantity_equal_active_loans` | Sửa thành 3 → hợp lệ, `Available = 0` | US1-8 |
-| `BR04_rejects_delete_book_with_active_loan` | Còn phiếu chưa trả → `BOOK_HAS_ACTIVE_LOANS`, sách vẫn còn | US1-9 |
+| `BR04_FR008_rejects_delete_book_with_active_loan` | Còn phiếu chưa trả → `BOOK_HAS_ACTIVE_LOANS`, sách vẫn còn. Tên mang cả `BR04` và `FR008` vì FR-008 là BR-04 áp cho sách (updated 2026-12-02, Review #3) | US1-9 |
 | `FR009_soft_deleted_book_hidden_but_kept_on_loans` | Chỉ còn phiếu đã trả → xoá được; biến mất khỏi danh sách và `GetByCode` (404); dòng `Book` vẫn còn với `IsDeleted = true`, phiếu cũ vẫn đọc được tên sách | US1-10 |
 | `FR009_delete_twice_not_found` | Xoá lần hai → `BOOK_NOT_FOUND` | — |
 

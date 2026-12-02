@@ -98,7 +98,7 @@
 - [X] T053 [US1] Tạo `BooksController` với 7 API sách ở §5.1; đăng ký DI — API/Controllers/BooksController.cs, API/Program.cs
 - [X] T054 [US1] Test danh sách/tìm/lọc: `FR001_lists_books_with_available`, `FR002_*`, `FR003_*` — TEST/Books/BookServiceTests.cs
 - [X] T055 [US1] Test thêm/sửa: `FR004_*` (mã điền sẵn, sai định dạng, trùng kể cả đã xoá), `FR005_*`, `FR006_code_not_editable`, `FR007_rejects_quantity_below_active_loans` — TEST/Books/BookServiceTests.cs
-- [X] T056 [US1] Test xoá: `BR04_rejects_delete_book_with_active_loan`, `FR009_soft_deleted_book_hidden_but_kept_on_loans` — TEST/Books/BookServiceTests.cs
+- [X] T056 [US1] Test xoá: `BR04_FR008_rejects_delete_book_with_active_loan`, `FR009_soft_deleted_book_hidden_but_kept_on_loans` — TEST/Books/BookServiceTests.cs
 - [X] T057 [US1] Test API sách: mã HTTP 201/200/404/409 và `error.code` đúng §5.3 — TEST/Api/ApiTests.cs
 - [X] T058 [US1] Seed khoảng 10 sách, 4 thể loại — API/Data/SeedData.cs, API/Program.cs
 - [X] T059 [P] [US1] Tạo `booksApi` (list, categories, next-code, create, update, delete; tag `Books`) — FE/features/books/booksApi.ts
@@ -107,8 +107,8 @@
 - [X] T062 [US1] Nối Xoá qua `ConfirmDialog`, hiện lỗi `BOOK_HAS_ACTIVE_LOANS` — FE/features/books/BookListPage.tsx
 - [X] T063 [US1] Test FE: `BookListPage` hiện dòng sách và hiện ErrorBanner khi API lỗi — FE/features/books/BookListPage.test.tsx
 - [X] T064 [US1] 🚦 Cổng Code + UT: chạy `dotnet test` (kèm coverage) và `npm test` thật, dán kết quả vào nhật ký — specs/logs/journal.md
-- [ ] T065 [US1] 🚦 Cổng Review: mở phiên Reviewer riêng, chạy `/review-entity book`; nếu REQUEST CHANGES thì Dev sửa và review lại tới khi APPROVE — specs/review/book.md
-- [ ] T066 [US1] 🚦 Cổng QA: ma trận 10 kịch bản chấp nhận US1 ↔ test, báo cáo coverage HTML — specs/ut/book.md, specs/ut/coverage/
+- [X] T065 [US1] 🚦 Cổng Review: mở phiên Reviewer riêng, chạy `/review-entity book`; nếu REQUEST CHANGES thì Dev sửa và review lại tới khi APPROVE — specs/review/book.md
+- [X] T066 [US1] 🚦 Cổng QA: ma trận 10 kịch bản chấp nhận US1 ↔ test, báo cáo coverage HTML — specs/ut/book.md, specs/ut/coverage/
 - [ ] T067 [US1] 🚦 Nghiệm thu: người điều phối kiểm checkpoint, ghi nhật ký, commit — specs/logs/journal.md
 
 **Checkpoint**: mở `/books` thấy sách seed kèm số còn lại; tìm "tô hoài" ra đúng sách; lọc một thể loại; thêm sách với mã điền sẵn; sửa số lượng; xoá sách đó thì nó biến mất. ✅ MVP bắt đầu demo được từ đây.
@@ -216,4 +216,4 @@ Phase 0 (flow) → Phase 1 (skeleton) → Phase 2 (foundation) → US1 → US2 �
 
 ## Progress
 
-- Done: 64 / 120 (Phase 0–2 xong; Phase 3: T048–T064 xong, chờ cổng Review T065 ở phiên Reviewer riêng)
+- Done: 66 / 120 (Phase 0–2 xong; Phase 3: T048–T066 xong, chờ nghiệm thu T067)

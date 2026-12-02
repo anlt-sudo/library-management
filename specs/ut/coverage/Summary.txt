@@ -1,0 +1,47 @@
+Summary
+  Generated on: 2/12/2026 - 08:39:30
+  Coverage date: 2/12/2026 - 08:39:28
+  Parser: Cobertura
+  Assemblies: 1
+  Classes: 25
+  Files: 21
+  Line coverage: 98.4%
+  Covered lines: 494
+  Uncovered lines: 8
+  Coverable lines: 502
+  Total lines: 738
+  Branch coverage: 89.5% (86 of 96)
+  Covered branches: 86
+  Total branches: 96
+  Method coverage: 98.3% (116 of 118)
+  Full method coverage: 94.9% (112 of 118)
+  Covered methods: 116
+  Fully covered methods: 112
+  Total methods: 118
+
+Library.Api                                                                                                                                     98.4%
+  Library.Api.Controllers.BooksController                                                                                                        100%
+  Library.Api.Controllers.HealthController                                                                                                       100%
+  Library.Api.Data.LibraryDbContext                                                                                                              100%
+  Library.Api.Data.SeedData                                                                                                                      100%
+  Library.Api.Domain.BaseEntity                                                                                                                  100%
+  Library.Api.Domain.Book                                                                                                                        100%
+  Library.Api.Domain.Loan                                                                                                                       71.4%
+  Library.Api.Domain.Member                                                                                                                      100%
+  Library.Api.Dtos.BookDto                                                                                                                       100%
+  Library.Api.Dtos.Common.ApiError                                                                                                               100%
+  Library.Api.Dtos.Common.ApiResponse<T>                                                                                                         100%
+  Library.Api.Dtos.Common.BaseDto                                                                                                                100%
+  Library.Api.Dtos.CreateBookRequest                                                                                                             100%
+  Library.Api.Dtos.NextCodeDto                                                                                                                   100%
+  Library.Api.Dtos.UpdateBookRequest                                                                                                             100%
+  Library.Api.Errors.BusinessException                                                                                                           100%
+  Library.Api.Errors.ErrorHandlingMiddleware                                                                                                     100%
+  Library.Api.Errors.ErrorMessages                                                                                                               100%
+  Library.Api.Repositories.BaseRepository<T>                                                                                                     100%
+  Library.Api.Repositories.BookRepository                                                                                                        100%
+  Library.Api.Services.BookService                                                                                                               100%
+  Library.Api.Services.CodeGenerator                                                                                                             100%
+  Program                                                                                                                                        100%
+  System.Text.RegularExpressions.Generated                                                                                                      94.3%
+  System.Text.RegularExpressions.Generated.<RegexGenerator_g>FFFA961C258B32A87842ED772C35032905C4DE13755926B0A0F236EE23791E16D__CodePattern_0   94.1%
