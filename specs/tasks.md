@@ -120,14 +120,14 @@
 **Goal**: thủ thư xem, tìm, thêm, sửa, xoá thành viên.
 **Independent test**: chỉ với màn hình Thành viên, thêm một thành viên, tìm theo email, sửa họ tên rồi xoá.
 
-- [ ] T068 [US2] Viết DD Thành viên (luồng, validate, thứ tự kiểm tra luật, tệp và test sẽ tạo) — specs/dd/member.md
-- [ ] T069 [US2] 🚦 Cổng DD: duyệt, `**Status**: Approved`, ghi nhật ký, commit — specs/dd/member.md, specs/logs/journal.md
+- [X] T068 [US2] Viết DD Thành viên (luồng, validate, thứ tự kiểm tra luật, tệp và test sẽ tạo) — specs/dd/member.md
+- [X] T069 [US2] 🚦 Cổng DD: duyệt, `**Status**: Approved`, ghi nhật ký, commit — specs/dd/member.md, specs/logs/journal.md
 - [ ] T070 [P] [US2] Tạo `MemberDto`, `CreateMemberRequest`, `UpdateMemberRequest` — API/Dtos/MemberDtos.cs
 - [ ] T071 [US2] Tạo `IMemberRepository` + `MemberRepository`: `SearchAsync` (ILIKE họ tên/email), `EmailExistsAsync`, `CountActiveLoansAsync` — API/Repositories/Interfaces/IMemberRepository.cs, API/Repositories/MemberRepository.cs
 - [ ] T072 [US2] Tạo `IMemberService` + `MemberService` cho FR-010..FR-016 theo DD (data-model `Member.Code`, `Member.FullName`, `Member.Email`, `Member.RegisteredDate`, `Member.IsDeleted`) — API/Services/Interfaces/IMemberService.cs, API/Services/MemberService.cs
 - [ ] T073 [US2] Tạo `MembersController` với 6 API thành viên ở §5.1; đăng ký DI — API/Controllers/MembersController.cs, API/Program.cs
 - [ ] T074 [US2] Test danh sách/tìm/thêm: `FR010_*`, `FR011_*`, `FR012_registered_date_is_today` (dùng FakeTimeProvider), `FR013_*` (email sai định dạng, trùng, chữ hoa/thường) — TEST/Members/MemberServiceTests.cs
-- [ ] T075 [US2] Test sửa/xoá: `FR014_*`, `BR04_rejects_delete_member_with_active_loan`, `FR016_*` — TEST/Members/MemberServiceTests.cs
+- [ ] T075 [US2] Test sửa/xoá: `FR014_*`, `BR04_FR015_rejects_delete_member_with_active_loan`, `FR016_*` — TEST/Members/MemberServiceTests.cs
 - [ ] T076 [US2] Test API thành viên: mã HTTP và `error.code` — TEST/Api/ApiTests.cs
 - [ ] T077 [US2] Seed khoảng 6 thành viên — API/Data/SeedData.cs
 - [ ] T078 [P] [US2] Tạo `membersApi` (tag `Members`) — FE/features/members/membersApi.ts
@@ -216,4 +216,4 @@ Phase 0 (flow) → Phase 1 (skeleton) → Phase 2 (foundation) → US1 → US2 �
 
 ## Progress
 
-- Done: 67 / 120 (Phase 0–3 xong; Phase 4: bắt đầu)
+- Done: 69 / 120 (Phase 0–3 xong; Phase 4: DD Thành viên đã duyệt, đang code)

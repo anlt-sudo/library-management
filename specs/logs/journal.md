@@ -24,6 +24,7 @@ Mẫu: `YYYY-MM-DD | Bước/Cổng | Kết quả (PASS/FAIL/CHANGE) | Lý do | 
 | 2026-12-02 | Cổng duyệt DD Sách (sau CR Review #1, #3) | PASS | Người điều phối duyệt DD §6, §7 và tự đổi `Status` về `Approved`; tài liệu CR đã commit ở `fc73cd1` trước khi sửa code | fc73cd1 |
 | 2026-12-02 | Sửa code theo CR — đổi tên test BR-04 | PASS | `BR04_rejects_delete_book_with_active_loan` → `BR04_FR008_rejects_delete_book_with_active_loan` (`BookServiceTests.cs`), cập nhật `specs/ut/book.md`. `dotnet test /p:CollectCoverage=true … /p:Threshold=80` → 57/57 pass, line 98.89%; `dotnet format --verify-no-changes` exit 0. Review #1 và #3 đã xử lý; #2 đã ghi chú; #4 chỉ là ghi chú | commit `test:` ngay sau dòng này |
 | 2026-12-02 | Bước 7 — Nghiệm thu Sách (cổng T067, hết Phase 3 / US1) | PASS | Người điều phối kiểm Checkpoint Phase 3 và duyệt: Review vòng 1 APPROVE (`specs/review/book.md`), QA PASS (`specs/ut/book.md`, 57/57 test BE, line 98.89%; 11/11 test FE). Entity Sách xong, mở đường cho Thành viên (Phase 4) | commit `docs:` ngay sau dòng này |
+| 2026-12-02 | Bước 3 — DD Thành viên (`specs/dd/member.md`, cổng T069) | PASS | Người điều phối duyệt và tự đổi `Status` thành `Approved`. Giữ 6 điểm DD tự chốt: thứ tự kiểm tra (trường → trùng mã → trùng email), regex email + lưu chữ thường, chuyển `EscapeLike` lên `BaseRepository`, seed thành viên kiểm tra riêng bảng `Members` và nhận `TimeProvider`, tên test `BR04_FR015_…` (sửa T075 trong tasks.md), ngày đăng ký hiển thị `yyyy-MM-dd` | commit `docs:` ngay sau dòng này |
 
 ## AI làm sai và sửa flow
 
