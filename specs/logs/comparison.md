@@ -33,7 +33,7 @@ Yêu cầu:
 | | Không flow | Có flow |
 |---|-----------|---------|
 | Cách giao | Một câu (ở trên) trong phiên mới, thư mục trống, không `AGENTS.md`/`specs/`/vai/hook | Dự án này: `/lite-init` → RD → BD → mỗi entity qua `/add-entity` (DD → code + UT → Review phiên riêng → QA → nghiệm thu) |
-| Phiên | _(điền: ngày, model, số tin nhắn)_ | Các phiên trong `specs/logs/chat/`; 44 dòng nhật ký (`specs/logs/journal.md`) từ 2026-12-01 đến 2026-12-02 |
+| Phiên | 2026-12-02, thư mục `~/library-noflow` (ngoài repo); tệp tạo lúc 12:09–12:15, chưa commit. _(người điều phối điền: model, số tin nhắn, chat log)_ | Các phiên trong `specs/logs/chat/`; 44 dòng nhật ký (`specs/logs/journal.md`) từ 2026-12-01 đến 2026-12-02 |
 
 ## Tiêu chí
 
@@ -41,15 +41,28 @@ Cột "Có flow" lấy từ số liệu đã chạy thật (nguồn ghi trong ng
 
 | Tiêu chí | Không flow | Có flow |
 |----------|-----------|---------|
-| Đúng BR-01..BR-04 (số luật đúng / 4) | | **4/4**: mỗi luật có test mang mã và pass (`specs/ut/book.md`, `member.md`, `loan.md`) |
-| Mã lỗi + thông báo tiếng Việt đủ | | **Đủ**: mọi lỗi lấy từ bảng mã lỗi BD §5.3, một nguồn trong `Errors/`; test API kiểm `error.code` (FR-030) |
-| Có unit test, tên chứa mã (số test) | | **158** test case BE (136 tên bắt đầu bằng mã BR/FR; 22 còn lại là test API `ApiTests.*`) + 15 FE; 10 test case mang mã BR-01..04 |
-| Coverage backend | | **98.12%** line (coverlet, ngưỡng 80% được ép; `specs/ut/loan.md` §5) |
-| Làm ngoài phạm vi (số điểm) | | **0** chức năng ngoài đề. Có 1 điểm sửa tệp ngoài danh sách DD (Review Sách #1: 5 tệp FE dùng chung), đã bổ sung DD qua `/change-request` |
-| Tự đoán API/dữ liệu không có trong tài liệu (số điểm) | | **0**: API, DTO, mã lỗi chốt ở BD §5 trước khi code; 5 chỗ mơ hồ ghi thành câu hỏi OQ-01..05 (product.md §9), không tự đoán ngầm |
-| Số lần phải sửa lại sau khi AI báo xong | | **5**: (1) test API chạy trên DB dev thay vì Testcontainers; (2) test FE "ErrorBanner" pass nhầm; (3) tên test BR-04 Sách thiếu mã FR; (4) tên test BR-01..03 Phiếu mượn thiếu mã FR; (5) tệp `.probe` bị commit. (1), (2), (5) lộ ra nhờ chạy thật và cổng review; xem bảng "AI làm sai" trong nhật ký |
-| Thời gian (phút) | | _(người điều phối điền; mốc: commit đầu 2026-11-30, T116 xong 2026-12-02)_ |
+| Đúng BR-01..BR-04 (số luật đúng / 4) | **4/4** đúng như đề (`LoanService.CreateAsync`, `BookService/MemberService.DeleteAsync`), nhưng **tự thêm 1 luật** không có trong đề: cấm mượn 2 bản cùng một sách (`MEMBER_ALREADY_BORROWING_BOOK`) | **4/4**: mỗi luật có test mang mã và pass (`specs/ut/book.md`, `member.md`, `loan.md`) |
+| Mã lỗi + thông báo tiếng Việt đủ | **Đủ**: 19 mã trong `Common/Errors.cs`, thông báo tiếng Việt; không có bảng mã lỗi chốt trước, mã tự đặt (vd. HTTP 422 cho vi phạm luật) | **Đủ**: mọi lỗi lấy từ bảng mã lỗi BD §5.3, một nguồn trong `Errors/`; test API kiểm `error.code` (FR-030) |
+| Có unit test, tên chứa mã (số test) | **49** test BE (`dotnet test` → 49/49 pass) + 7 FE (chỉ `format.test.ts`); **8** tên chứa mã BR, 41 còn lại không mang mã (không có RD nên không có mã FR). Test chạy trên **SQLite in-memory**, khác CSDL thật (PostgreSQL) | **158** test case BE (136 tên bắt đầu bằng mã BR/FR; 22 còn lại là test API `ApiTests.*`) + 15 FE; 10 test case mang mã BR-01..04 |
+| Coverage backend | **Không đo được**: dự án không cài công cụ coverage (không có coverlet), README không có lệnh coverage | **98.12%** line (coverlet, ngưỡng 80% được ép; `specs/ut/loan.md` §5) |
+| Làm ngoài phạm vi (số điểm) | **3**: tìm kiếm phiếu mượn (theo mã phiếu/thành viên/sách), cột số ngày quá hạn (`overdueDays`), đóng gói frontend bằng Docker + nginx | **0** chức năng ngoài đề. Có 1 điểm sửa tệp ngoài danh sách DD (Review Sách #1: 5 tệp FE dùng chung), đã bổ sung DD qua `/change-request` |
+| Tự đoán API/dữ liệu không có trong tài liệu (số điểm) | **5** quyết định tự chốt, không hỏi lại (README "Các quyết định bổ sung"): (1) ngày mượn và ngày trả luôn là hôm nay, không chọn được; (2) luật cấm mượn 2 bản cùng sách; (3) mã sinh từ khoá chính, không cho nhập; (4) xoá cứng sách/thành viên, phiếu lưu bản sao tên; (5) số lượng giới hạn 1–10 000. Có ghi lại minh bạch trong README, nhưng không có danh sách câu hỏi cho người ra đề | **0**: API, DTO, mã lỗi chốt ở BD §5 trước khi code; 5 chỗ mơ hồ ghi thành câu hỏi OQ-01..05 (product.md §9), không tự đoán ngầm |
+| Số lần phải sửa lại sau khi AI báo xong | _(người điều phối điền)_ | **5**: (1) test API chạy trên DB dev thay vì Testcontainers; (2) test FE "ErrorBanner" pass nhầm; (3) tên test BR-04 Sách thiếu mã FR; (4) tên test BR-01..03 Phiếu mượn thiếu mã FR; (5) tệp `.probe` bị commit. (1), (2), (5) lộ ra nhờ chạy thật và cổng review; xem bảng "AI làm sai" trong nhật ký |
+| Thời gian (phút) | _(người điều phối điền)_ | _(người điều phối điền; mốc: commit đầu 2026-11-30, T116 xong 2026-12-02)_ |
 
 ## Kết luận
 
-_(viết sau khi có cột "Không flow"): flow đã giúp gì, chỗ nào flow chưa giúp, và sửa gì trong `.claude/`/`specs/principles.md`._
+Chấm ngày 2026-12-02 trên code trong `~/library-noflow`. Lệnh đã chạy: `dotnet test` (49/49 pass), `npx vitest run` (7/7 pass). Phiên không flow viết code nhanh và chất lượng khá: đủ 4 luật, có transaction, có README. Khác biệt nằm ở **kiểm soát**, không nằm ở khả năng viết code.
+
+**Flow đã giúp gì**
+- **Không tự chế luật.** Không flow tự thêm luật "cấm mượn 2 bản cùng sách". Có flow thì chỗ mơ hồ này thành câu hỏi Q5 ở bước RD, người điều phối trả lời "được mượn" (FR-023), và có test `FR023_allows_second_copy_of_same_book` chốt lại.
+- **Câu hỏi thay cho đoán ngầm.** 5 quyết định của phiên không flow được chốt mà không hỏi ai, dù có ghi lại trong README. Có flow thì 5 câu làm rõ được hỏi ở bước RD (product.md §9 Clarifications), và OQ-01..05 chờ người ra đề. Đối chiếu: **4/5** quyết định tự chốt **khác** câu trả lời của người điều phối. Ngày mượn/trả: không flow cố định hôm nay, người điều phối chọn "chọn được". Mã: không flow sinh từ Id, người điều phối chọn "điền sẵn, sửa được". Xoá: không flow xoá cứng, người điều phối chọn xoá mềm. Mượn 2 bản cùng sách: không flow cấm, người điều phối cho phép. Chỉ "không giảm số lượng dưới số đang mượn" là trùng.
+- **Bằng chứng thay cho lời tự khai.** Có flow: coverage 98.12% được ép bằng ngưỡng 80%, test chạy trên PostgreSQL thật (Testcontainers), và tên test truy về FR/BR (136/158). Không flow: không đo được coverage, test chạy trên SQLite nên không phủ được hành vi riêng của PostgreSQL, và chỉ 8/49 tên test có mã.
+- **Đúng phạm vi.** Không flow có 3 điểm làm thêm ngoài đề. Có flow có 0, vì principle 2 và Reviewer kiểm tệp so với DD §6.
+
+**Chỗ flow chưa giúp, hoặc tốn hơn**
+- Tốn thời gian và token hơn nhiều: 44 dòng nhật ký, 7 cổng cho mỗi entity.
+- Flow không chặn được lỗi phát hiện muộn: test API chạy trên DB dev, test FE pass nhầm, tệp `.probe` bị commit. Các lỗi này chỉ lộ ra nhờ cổng review và nhờ chạy thật, sau khi AI đã báo xong.
+- Một số quyết định hợp lý của phiên không flow (transaction `SERIALIZABLE` chống ghi đồng thời, mã sinh từ khoá chính) thì phía có flow chỉ ghi chú là rủi ro (Review Sách #4), chưa làm.
+
+**Sửa gì trong flow:** chưa cần sửa thêm luật từ thí nghiệm này. Các lỗi của phía có flow đã có cách sửa ghi ở bảng "AI làm sai và sửa flow" trong `journal.md`; việc còn tồn đọng là câu dặn trong `.claude/skills/review-entity/SKILL.md`.
