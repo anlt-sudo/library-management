@@ -188,7 +188,7 @@
 - [X] T111 [US4] 🚦 Cổng Code + UT: chạy test thật, dán kết quả — specs/logs/journal.md
 - [X] T112 [US4] 🚦 Cổng Review entity Phiếu mượn (US3 + US4): phiên Reviewer riêng, `/review-entity loan`, lặp tới APPROVE — specs/review/loan.md
 - [X] T113 [US4] 🚦 Cổng QA: ma trận 15 kịch bản US3 + US4 ↔ test, coverage ≥ 80% — specs/ut/loan.md, specs/ut/coverage/
-- [ ] T114 [US4] 🚦 Nghiệm thu entity Phiếu mượn: ghi nhật ký, commit — specs/logs/journal.md
+- [X] T114 [US4] 🚦 Nghiệm thu entity Phiếu mượn: ghi nhật ký, commit — specs/logs/journal.md
 
 **Checkpoint**: mở `/loans` thấy ít nhất 1 dòng tô đỏ mà không cần lọc; tab Quá hạn chỉ còn phiếu quá hạn; tab Đã trả có phiếu đã trả của sách/thành viên đã xoá, vẫn hiện đủ tên.
 
@@ -216,4 +216,4 @@ Phase 0 (flow) → Phase 1 (skeleton) → Phase 2 (foundation) → US1 → US2 �
 
 ## Progress
 
-- Done: 113 / 120 (Phase 0–5 xong; Phase 6 xong T105–T113 (Review vòng 2 APPROVE, QA PASS); còn cổng T114 nghiệm thu; Phase 7 chưa bắt đầu)
+- Done: 114 / 120 (Phase 0–6 xong; entity Phiếu mượn đã nghiệm thu; còn Phase 7 — Polish T115–T120)
