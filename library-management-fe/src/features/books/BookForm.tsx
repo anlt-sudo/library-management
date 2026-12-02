@@ -66,6 +66,7 @@ export default function BookForm({ book, onClose }: BookFormProps) {
               id="book-code"
               className="input"
               value={code}
+              placeholder={nextCode.isLoading ? MESSAGES.loading : undefined}
               disabled={isEdit}
               onChange={(event) => setCodeInput(event.target.value)}
             />

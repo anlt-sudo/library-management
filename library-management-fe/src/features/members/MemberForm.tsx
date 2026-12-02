@@ -61,6 +61,7 @@ export default function MemberForm({ member, onClose }: MemberFormProps) {
               id="member-code"
               className="input"
               value={code}
+              placeholder={nextCode.isLoading ? MESSAGES.loading : undefined}
               disabled={isEdit}
               onChange={(event) => setCodeInput(event.target.value)}
             />

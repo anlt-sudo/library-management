@@ -196,8 +196,8 @@
 
 ## Phase 7 — Polish
 
-- [ ] T115 [P] Viết README: yêu cầu (Docker, .NET 8 SDK, Node 20+), cài, chạy app, chạy test và coverage, xoá dữ liệu — README.md
-- [ ] T116 [P] Rà trạng thái loading/rỗng/lỗi trên 3 màn hình và 4 dialog; menu ngang khi màn hình < 768px — FE/features/, FE/components/layout/, FE/styles.css
+- [X] T115 [P] Viết README: yêu cầu (Docker, .NET 8 SDK, Node 20+), cài, chạy app, chạy test và coverage, xoá dữ liệu — README.md
+- [X] T116 [P] Rà trạng thái loading/rỗng/lỗi trên 3 màn hình và 4 dialog; menu ngang khi màn hình < 768px — FE/features/, FE/components/layout/, FE/styles.css
 - [ ] T117 Chạy thí nghiệm so sánh không flow vs có flow, ghi kết quả và chỉ ra flow đã giúp gì — specs/logs/comparison.md
 - [ ] T118 Chạy `/lite-check include code`, sửa lệch (qua `/change-request` nếu đụng RD/BD/DD) — —
 - [ ] T119 Chạy lại toàn bộ Checkpoint ở trên và lệnh coverage cuối; cập nhật báo cáo coverage — specs/ut/coverage/
@@ -216,4 +216,4 @@ Phase 0 (flow) → Phase 1 (skeleton) → Phase 2 (foundation) → US1 → US2 �
 
 ## Progress
 
-- Done: 114 / 120 (Phase 0–6 xong; entity Phiếu mượn đã nghiệm thu; còn Phase 7 — Polish T115–T120)
+- Done: 116 / 120 (Phase 0–6 xong; Phase 7: T115 README, T116 rà UI xong; còn T117 thí nghiệm so sánh → T118 lite-check → T119 chạy lại checkpoint + coverage → T120 export chat)

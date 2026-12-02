@@ -205,11 +205,14 @@ body {
   text-align: right;
 }
 
+/* Giữ ô là table-cell (không dùng flex) để đường kẻ và nền dòng quá hạn liền với các ô khác. */
 .table__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
+  text-align: right;
   white-space: nowrap;
+}
+
+.table__actions .btn + .btn {
+  margin-left: 8px;
 }
 
 /* FR-029: phiếu quá hạn tô nền đỏ nhạt cả dòng. */
@@ -401,6 +404,34 @@ body {
 
   .header__search {
     width: 160px;
+  }
+
+  /* Hàng tab của /loans và nút "+ …" không vừa một dòng ở màn hình hẹp. */
+  .toolbar {
+    flex-wrap: wrap;
+  }
+
+  .toolbar__filter {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .tabs {
+    gap: 16px;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .tabs__item {
+    white-space: nowrap;
+  }
+
+  .card {
+    padding: 8px 16px;
+  }
+
+  .modal {
+    padding: 20px;
   }
 
   .form-grid {

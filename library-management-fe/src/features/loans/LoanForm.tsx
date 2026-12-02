@@ -47,7 +47,7 @@ export default function LoanForm({ onClose }: LoanFormProps) {
               value={memberCode}
               onChange={(event) => setMemberCode(event.target.value)}
             >
-              <option value="">— Chọn thành viên —</option>
+              <option value="">{members.isLoading ? MESSAGES.loading : '— Chọn thành viên —'}</option>
               {members.data?.map((member) => (
                 <option key={member.code} value={member.code}>
                   {member.code} — {member.fullName}
@@ -57,7 +57,7 @@ export default function LoanForm({ onClose }: LoanFormProps) {
           </FormField>
           <FormField label="Sách" htmlFor="loan-book" error={fieldError('bookCode')}>
             <select id="loan-book" className="input" value={bookCode} onChange={(event) => setBookCode(event.target.value)}>
-              <option value="">— Chọn sách —</option>
+              <option value="">{books.isLoading ? MESSAGES.loading : '— Chọn sách —'}</option>
               {/* Sách còn 0 vẫn hiện; backend trả LOAN_BOOK_UNAVAILABLE (FE không tự kiểm tra luật). */}
               {books.data?.map((book) => (
                 <option key={book.code} value={book.code}>
