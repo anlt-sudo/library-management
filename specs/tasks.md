@@ -186,7 +186,7 @@
 - [X] T109 [US4] Thêm hàng tab Tất cả / Đang mượn / Quá hạn / Đã trả, cột trạng thái, tô nổi bật dòng Quá hạn (FR-029) — FE/features/loans/LoanListPage.tsx, FE/features/loans/loansApi.ts
 - [X] T110 [US4] Test FE: dòng Overdue có lớp nổi bật; đổi tab gọi API với đúng `status` — FE/features/loans/LoanListPage.test.tsx
 - [X] T111 [US4] 🚦 Cổng Code + UT: chạy test thật, dán kết quả — specs/logs/journal.md
-- [ ] T112 [US4] 🚦 Cổng Review entity Phiếu mượn (US3 + US4): phiên Reviewer riêng, `/review-entity loan`, lặp tới APPROVE — specs/review/loan.md
+- [X] T112 [US4] 🚦 Cổng Review entity Phiếu mượn (US3 + US4): phiên Reviewer riêng, `/review-entity loan`, lặp tới APPROVE — specs/review/loan.md
 - [ ] T113 [US4] 🚦 Cổng QA: ma trận 15 kịch bản US3 + US4 ↔ test, coverage ≥ 80% — specs/ut/loan.md, specs/ut/coverage/
 - [ ] T114 [US4] 🚦 Nghiệm thu entity Phiếu mượn: ghi nhật ký, commit — specs/logs/journal.md
 
@@ -216,4 +216,4 @@ Phase 0 (flow) → Phase 1 (skeleton) → Phase 2 (foundation) → US1 → US2 �
 
 ## Progress
 
-- Done: 111 / 120 (Phase 0–5 xong; Phase 6 xong T105–T111 (code + UT US4); còn cổng T112 Review vòng 2 ở phiên Reviewer riêng → T113 QA → T114 nghiệm thu)
+- Done: 112 / 120 (Phase 0–5 xong; Phase 6 xong T105–T112 (Review vòng 2 APPROVE, CR đổi tên test FR019/020/021 đã làm); còn cổng T113 QA → T114 nghiệm thu; Phase 7 chưa bắt đầu)

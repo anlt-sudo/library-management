@@ -45,7 +45,7 @@ public class LoanServiceTests(PostgresFixture postgres)
     [Theory]
     [InlineData("2026-12-01", "2026-12-15")]
     [InlineData("2026-11-20", "2026-12-04")]
-    public async Task BR02_due_date_is_loan_date_plus_14(string loanDate, string dueDate)
+    public async Task BR02_FR019_due_date_is_loan_date_plus_14(string loanDate, string dueDate)
     {
         await using var db = await SeedAsync();
         await using var context = db.CreateContext();
@@ -161,7 +161,7 @@ public class LoanServiceTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task BR01_rejects_fourth_loan()
+    public async Task BR01_FR020_rejects_fourth_loan()
     {
         await using var db = await SeedAsync();
         for (var i = 0; i < 3; i++)
@@ -183,7 +183,7 @@ public class LoanServiceTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task BR01_returned_loans_do_not_count()
+    public async Task BR01_FR020_returned_loans_do_not_count()
     {
         await using var db = await SeedAsync();
         await AddLoanAsync(db, "M0001", "B0001", Today.AddDays(-5));
@@ -197,7 +197,7 @@ public class LoanServiceTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task BR03_rejects_when_member_has_overdue()
+    public async Task BR03_FR021_rejects_when_member_has_overdue()
     {
         await using var db = await SeedAsync();
         // Hạn trả = hôm qua.
@@ -211,7 +211,7 @@ public class LoanServiceTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task BR03_due_today_or_returned_late_does_not_block()
+    public async Task BR03_FR021_due_today_or_returned_late_does_not_block()
     {
         await using var db = await SeedAsync();
         // Hạn trả đúng hôm nay → vẫn Đang mượn.
@@ -323,7 +323,7 @@ public class LoanServiceTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task BR03_checked_before_BR01()
+    public async Task BR03_FR021_checked_before_BR01()
     {
         await using var db = await SeedAsync();
         await AddLoanAsync(db, "M0001", "B0001", Today.AddDays(-20)); // quá hạn
@@ -337,7 +337,7 @@ public class LoanServiceTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task BR01_checked_before_FR022()
+    public async Task BR01_FR020_checked_before_FR022()
     {
         await using var db = await SeedAsync();
         await AddLoanAsync(db, "M0001", "B0002", Today.AddDays(-3)); // B0002 còn 0
