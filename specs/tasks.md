@@ -150,7 +150,7 @@
 
 > DD Phiếu mượn viết một lần ở phase này và bao cả US3 lẫn US4. Review, QA và nghiệm thu của entity Phiếu mượn làm ở cuối Phase 6.
 
-- [ ] T086 [US3] Viết DD Phiếu mượn cho US3 + US4: luồng lập/trả/liệt kê, validate, **thứ tự kiểm tra luật khi lập phiếu** (vd. tồn tại → ngày → BR-03 → BR-01 → còn sách), tệp và test sẽ tạo — specs/dd/loan.md
+- [X] T086 [US3] Viết DD Phiếu mượn cho US3 + US4: luồng lập/trả/liệt kê, validate, **thứ tự kiểm tra luật khi lập phiếu** (vd. tồn tại → ngày → BR-03 → BR-01 → còn sách), tệp và test sẽ tạo — specs/dd/loan.md
 - [ ] T087 [US3] 🚦 Cổng DD: duyệt, `**Status**: Approved`, ghi nhật ký, commit — specs/dd/loan.md, specs/logs/journal.md
 - [ ] T088 [P] [US3] Tạo `LoanDto`, `CreateLoanRequest`, `ReturnLoanRequest` — API/Dtos/LoanDtos.cs
 - [ ] T089 [US3] Tạo `ILoanRepository` + `LoanRepository`: `ListAsync` (chưa lọc), `CountActiveByMemberAsync`, `HasOverdueAsync` — API/Repositories/Interfaces/ILoanRepository.cs, API/Repositories/LoanRepository.cs
@@ -216,4 +216,4 @@ Phase 0 (flow) → Phase 1 (skeleton) → Phase 2 (foundation) → US1 → US2 �
 
 ## Progress
 
-- Done: 85 / 120 (Phase 0–4 xong; tiếp theo Phase 5 — US3, bắt đầu bằng DD Phiếu mượn T086)
+- Done: 86 / 120 (Phase 0–4 xong; Phase 5 — US3: DD Phiếu mượn T086 đã viết, chờ cổng duyệt T087)
