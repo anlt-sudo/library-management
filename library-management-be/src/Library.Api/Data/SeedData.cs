@@ -1,8 +1,9 @@
 using Library.Api.Domain;
+using Library.Api.Services;
 
 namespace Library.Api.Data;
 
-// Dữ liệu mẫu (architecture.md §7, dd/book.md §4, dd/member.md §4). Mỗi bảng chỉ seed khi chưa có dòng nào (kể cả đã xoá).
+// Dữ liệu mẫu (architecture.md §7, dd/book.md §4, dd/member.md §4, dd/loan.md §4). Mỗi bảng chỉ seed khi chưa có dòng nào (kể cả đã xoá).
 public static class SeedData
 {
     public static void Seed(LibraryDbContext context, TimeProvider timeProvider)
@@ -11,6 +12,7 @@ public static class SeedData
 
         SeedBooks(context);
         SeedMembers(context, today);
+        SeedLoans(context, today);
     }
 
     private static void SeedBooks(LibraryDbContext context)
@@ -49,6 +51,69 @@ public static class SeedData
             NewMember("M0004", "Phạm Thu Dung", "dung.pham@example.com", today.AddDays(-60)),
             NewMember("M0005", "Hoàng Minh Đức", "duc.hoang@example.com", today.AddDays(-45)),
             NewMember("M0006", "Vũ Ngọc Hà", "ha.vu@example.com", today.AddDays(-30)));
+        context.SaveChanges();
+    }
+
+    // Kiểm tra riêng bảng Loans; ngày tính lùi từ today. Thiếu sách/thành viên seed nào thì bỏ qua cả phần này.
+    private static void SeedLoans(LibraryDbContext context, DateOnly today)
+    {
+        if (context.Loans.Any())
+        {
+            return;
+        }
+
+        string[] bookCodes = ["B0001", "B0002", "B0003", "B0004", "B0005", "B0006", "B0007", "B0008", "B0009"];
+        string[] memberCodes = ["M0001", "M0002", "M0003", "M0004"];
+        var books = context.Books.Where(b => !b.IsDeleted && bookCodes.Contains(b.Code)).ToDictionary(b => b.Code);
+        var members = context.Members.Where(m => !m.IsDeleted && memberCodes.Contains(m.Code)).ToDictionary(m => m.Code);
+        if (books.Count != bookCodes.Length || members.Count != memberCodes.Length)
+        {
+            return;
+        }
+
+        // Sách và thành viên đã xoá mềm có phiếu đã trả (FR-009, FR-016); mã kế tiếp, DB mới là B0011, M0007.
+        var codeGenerator = new CodeGenerator();
+        var deletedBook = NewBook(
+            codeGenerator.Next('B', context.Books.Max(b => (string?)b.Code), "sách"),
+            "Truyện Kiều", "Nguyễn Du", "Văn học Việt Nam", 2);
+        deletedBook.IsDeleted = true;
+        var deletedMember = NewMember(
+            codeGenerator.Next('M', context.Members.Max(m => (string?)m.Code), "thành viên"),
+            "Đỗ Quang Huy", "huy.do@example.com", today.AddDays(-150));
+        deletedMember.IsDeleted = true;
+
+        // Theo ngày mượn tăng dần → mã L0001..L0010. M0001: 3 phiếu chưa trả, không quá hạn (BR-01);
+        // M0002: 1 phiếu quá hạn (BR-03, FR-031); B0009 (1 cuốn) còn 0 (FR-022).
+        var loans = new (Member Member, Book Book, int LoanDaysAgo, int? ReturnDaysAgo)[]
+        {
+            (deletedMember, books["B0006"], 60, 50),
+            (members["M0004"], deletedBook, 55, 45),
+            (members["M0003"], books["B0002"], 40, 30),
+            (members["M0004"], books["B0004"], 35, 18),
+            (members["M0003"], books["B0007"], 25, 11),
+            (members["M0002"], books["B0003"], 20, null),
+            (members["M0001"], books["B0001"], 10, null),
+            (members["M0001"], books["B0005"], 5, null),
+            (members["M0003"], books["B0008"], 3, null),
+            (members["M0001"], books["B0009"], 2, null),
+        };
+
+        var maxLoanCode = (string?)null;
+        foreach (var (member, book, loanDaysAgo, returnDaysAgo) in loans)
+        {
+            var loanDate = today.AddDays(-loanDaysAgo);
+            maxLoanCode = codeGenerator.Next('L', maxLoanCode, "phiếu mượn");
+            context.Loans.Add(new Loan
+            {
+                Code = maxLoanCode,
+                Member = member,
+                Book = book,
+                LoanDate = loanDate,
+                DueDate = loanDate.AddDays(Loan.LoanPeriodDays),
+                ReturnDate = returnDaysAgo is null ? null : today.AddDays(-returnDaysAgo.Value),
+            });
+        }
+
         context.SaveChanges();
     }
 

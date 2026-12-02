@@ -13,6 +13,8 @@ export const MESSAGES = {
   allCategories: 'Tất cả thể loại',
   addBook: '+ Thêm sách',
   addMember: '+ Thêm thành viên',
+  addLoan: '+ Lập phiếu',
+  returnLoan: 'Trả sách',
   prevPage: '‹ Trước',
   nextPage: 'Sau ›',
   // Dùng khi lỗi không đến từ ApiResponse (mất mạng, máy chủ không trả JSON); khớp INTERNAL_ERROR ở §5.3.

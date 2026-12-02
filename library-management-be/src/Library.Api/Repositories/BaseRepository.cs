@@ -17,8 +17,8 @@ public class BaseRepository<TEntity>(LibraryDbContext context) : IBaseRepository
 
     protected DbSet<TEntity> Set => Context.Set<TEntity>();
 
-    // Mọi truy vấn của entity xoá mềm đi qua đây để không lộ bản ghi đã xoá.
-    protected IQueryable<TEntity> Active =>
+    // Mọi truy vấn của entity xoá mềm đi qua đây để không lộ bản ghi đã xoá. LoanRepository ghi đè để nạp kèm Member, Book.
+    protected virtual IQueryable<TEntity> Active =>
         IsSoftDeletable ? Set.Where(e => !EF.Property<bool>(e, nameof(ISoftDeletable.IsDeleted))) : Set;
 
     public Task<TEntity?> GetByCodeAsync(string code) => Active.FirstOrDefaultAsync(e => e.Code == code);

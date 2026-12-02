@@ -337,6 +337,153 @@ public class ApiTests : IDisposable
         }
     }
 
+    // ---- Phiếu mượn (T097). Mỗi test tự tạo thành viên M095x và sách B095x để không phụ thuộc seed. ----
+
+    [Fact]
+    public async Task Loans_post_returns_201_with_due_date_and_string_status()
+    {
+        var client = _factory.CreateClient();
+        await CreateMemberAndBookAsync(client, "0951");
+        var loanDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-1);
+
+        var response = await client.PostAsync("/api/loans", LoanBody("M0951", "B0951", loanDate.ToString("yyyy-MM-dd")));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+        var data = json.RootElement.GetProperty("data");
+        Assert.Matches("^L[0-9]{4}$", data.GetProperty("code").GetString());
+        Assert.Equal("M0951", data.GetProperty("memberCode").GetString());
+        Assert.Equal("B0951", data.GetProperty("bookCode").GetString());
+        Assert.Equal(loanDate.ToString("yyyy-MM-dd"), data.GetProperty("loanDate").GetString());
+        Assert.Equal(loanDate.AddDays(14).ToString("yyyy-MM-dd"), data.GetProperty("dueDate").GetString());
+        Assert.Equal(JsonValueKind.Null, data.GetProperty("returnDate").ValueKind);
+        Assert.Equal("Borrowing", data.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Loans_post_unknown_member_returns_404_with_field()
+    {
+        var response = await _factory.CreateClient().PostAsync("/api/loans", LoanBody("M0999", "B0001"));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        var error = json.RootElement.GetProperty("error");
+        Assert.Equal(ErrorCodes.MemberNotFound, error.GetProperty("code").GetString());
+        Assert.Equal("memberCode", error.GetProperty("field").GetString());
+    }
+
+    [Fact]
+    public async Task Loans_post_future_date_returns_400_with_field()
+    {
+        var client = _factory.CreateClient();
+        await CreateMemberAndBookAsync(client, "0952");
+        var tomorrow = DateOnly.FromDateTime(DateTime.Today).AddDays(1).ToString("yyyy-MM-dd");
+
+        var response = await client.PostAsync("/api/loans", LoanBody("M0952", "B0952", tomorrow));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        var error = json.RootElement.GetProperty("error");
+        Assert.Equal(ErrorCodes.LoanDateInFuture, error.GetProperty("code").GetString());
+        Assert.Equal("loanDate", error.GetProperty("field").GetString());
+    }
+
+    [Fact]
+    public async Task Loans_post_fourth_loan_returns_409_limit_reached()
+    {
+        var client = _factory.CreateClient();
+        await CreateMemberAndBookAsync(client, "0953");
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.Equal(HttpStatusCode.Created, (await client.PostAsync("/api/loans", LoanBody("M0953", "B0953"))).StatusCode);
+        }
+
+        var response = await client.PostAsync("/api/loans", LoanBody("M0953", "B0953"));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        var error = json.RootElement.GetProperty("error");
+        Assert.Equal(ErrorCodes.LoanLimitReached, error.GetProperty("code").GetString());
+        Assert.Equal(JsonValueKind.Null, error.GetProperty("field").ValueKind);
+    }
+
+    [Fact]
+    public async Task Loans_post_invalid_date_returns_400_invalid_request()
+    {
+        var response = await _factory.CreateClient().PostAsync("/api/loans", LoanBody("M0001", "B0001", "02/12/2026"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        Assert.Equal(ErrorCodes.InvalidRequest, json.RootElement.GetProperty("error").GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Loans_return_without_body_returns_200_then_409()
+    {
+        var client = _factory.CreateClient();
+        await CreateMemberAndBookAsync(client, "0954");
+        string code;
+        using (var created = await ReadJsonAsync(await client.PostAsync("/api/loans", LoanBody("M0954", "B0954"))))
+        {
+            code = created.RootElement.GetProperty("data").GetProperty("code").GetString()!;
+        }
+
+        var first = await client.PostAsync($"/api/loans/{code}/return", null);
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        using (var json = await ReadJsonAsync(first))
+        {
+            var data = json.RootElement.GetProperty("data");
+            Assert.Equal("Returned", data.GetProperty("status").GetString());
+            Assert.Equal(DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd"), data.GetProperty("returnDate").GetString());
+        }
+
+        var second = await client.PostAsync($"/api/loans/{code}/return", null);
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+        using (var json = await ReadJsonAsync(second))
+        {
+            Assert.Equal(ErrorCodes.LoanAlreadyReturned, json.RootElement.GetProperty("error").GetProperty("code").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task Loans_return_unknown_returns_404()
+    {
+        var response = await _factory.CreateClient().PostAsync(
+            "/api/loans/L9999/return", new StringContent("{}", Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        Assert.Equal(ErrorCodes.LoanNotFound, json.RootElement.GetProperty("error").GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Loans_get_returns_200_list()
+    {
+        var client = _factory.CreateClient();
+        await CreateMemberAndBookAsync(client, "0955");
+        await client.PostAsync("/api/loans", LoanBody("M0955", "B0955"));
+
+        var response = await client.GetAsync("/api/loans");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        var data = json.RootElement.GetProperty("data");
+        Assert.Equal(JsonValueKind.Array, data.ValueKind);
+        Assert.Contains(data.EnumerateArray(), l => l.GetProperty("memberCode").GetString() == "M0955");
+    }
+
+    private static async Task CreateMemberAndBookAsync(HttpClient client, string number)
+    {
+        var member = await client.PostAsync("/api/members", MemberBody($"M{number}", $"m{number}@example.com"));
+        var book = await client.PostAsync("/api/books", BookBody($"B{number}", quantity: 5));
+        Assert.Equal(HttpStatusCode.Created, member.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, book.StatusCode);
+    }
+
+    private static StringContent LoanBody(string memberCode, string bookCode, string? loanDate = null) =>
+        new(JsonSerializer.Serialize(new { memberCode, bookCode, loanDate }), Encoding.UTF8, "application/json");
+
     private static StringContent MemberBody(string code, string email, string fullName = "Nguyễn Văn An") =>
         new(JsonSerializer.Serialize(new { code, fullName, email }), Encoding.UTF8, "application/json");
 

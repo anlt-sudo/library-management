@@ -152,23 +152,23 @@
 
 - [X] T086 [US3] Viết DD Phiếu mượn cho US3 + US4: luồng lập/trả/liệt kê, validate, **thứ tự kiểm tra luật khi lập phiếu** (vd. tồn tại → ngày → BR-03 → BR-01 → còn sách), tệp và test sẽ tạo — specs/dd/loan.md
 - [X] T087 [US3] 🚦 Cổng DD: duyệt, `**Status**: Approved`, ghi nhật ký, commit — specs/dd/loan.md, specs/logs/journal.md
-- [ ] T088 [P] [US3] Tạo `LoanDto`, `CreateLoanRequest`, `ReturnLoanRequest` — API/Dtos/LoanDtos.cs
-- [ ] T089 [US3] Tạo `ILoanRepository` + `LoanRepository`: `ListAsync` (chưa lọc), `CountActiveByMemberAsync`, `HasOverdueAsync` — API/Repositories/Interfaces/ILoanRepository.cs, API/Repositories/LoanRepository.cs
-- [ ] T090 [US3] Cài cách tính trạng thái theo FR-027 với `today` truyền vào (data-model `Loan.Status`) — API/Domain/Loan.cs
-- [ ] T091 [US3] Tạo `ILoanService` + `LoanService.CreateAsync` cho FR-017..FR-023 theo thứ tự trong DD (data-model `Loan.LoanDate`, `Loan.DueDate`) — API/Services/Interfaces/ILoanService.cs, API/Services/LoanService.cs
-- [ ] T092 [US3] Cài `LoanService.ReturnAsync` cho FR-024, FR-025 (data-model `Loan.ReturnDate`) và `ListAsync` chưa lọc — API/Services/LoanService.cs
-- [ ] T093 [US3] Tạo `LoansController`: `GET /api/loans`, `POST /api/loans`, `POST /api/loans/{code}/return`; đăng ký DI — API/Controllers/LoansController.cs, API/Program.cs
-- [ ] T094 [US3] Test lập phiếu: `BR01_rejects_fourth_loan`, `BR02_due_date_is_loan_date_plus_14`, `BR03_rejects_when_member_has_overdue`, `FR017_default_loan_date_is_today`, `FR018_rejects_future_loan_date`, `FR022_rejects_when_no_copy_left`, `FR023_allows_second_copy_of_same_book` — TEST/Loans/LoanServiceTests.cs
-- [ ] T095 [US3] Test thứ tự kiểm tra luật khi vi phạm nhiều luật cùng lúc, đúng như DD — TEST/Loans/LoanServiceTests.cs
-- [ ] T096 [US3] Test trả sách: `FR024_*` (mặc định hôm nay, trước ngày mượn, sau hôm nay; số còn lại tăng lại), `FR025_rejects_return_twice` — TEST/Loans/LoanServiceTests.cs
-- [ ] T097 [US3] Test API phiếu: 201/200/404/409 và `error.code` — TEST/Api/ApiTests.cs
-- [ ] T098 [US3] Seed phiếu tính lùi từ `today`: 1 thành viên có 3 phiếu chưa trả (BR-01), 1 thành viên khác có phiếu quá hạn (BR-03), 1 sách hết cuốn, phiếu đã trả; 1 sách + 1 thành viên đã xoá mềm có phiếu đã trả — API/Data/SeedData.cs
-- [ ] T099 [P] [US3] Tạo `loansApi` (list, create, return); create/return làm mới tag `Loans`, `Books`, `Members` — FE/features/loans/loansApi.ts
-- [ ] T100 [US3] Tạo `LoanListPage` bản đầu: bảng tất cả phiếu, nút "+ Lập phiếu", nút "Trả sách" trên phiếu chưa trả, phân trang, loading/rỗng/lỗi — FE/features/loans/LoanListPage.tsx
-- [ ] T101 [US3] Tạo `LoanForm` (chọn thành viên, chọn sách kèm số còn lại, ngày mượn điền sẵn hôm nay; ErrorBanner trong dialog) — FE/features/loans/LoanForm.tsx
-- [ ] T102 [US3] Tạo `ReturnDialog` (ngày trả điền sẵn hôm nay) — FE/features/loans/ReturnDialog.tsx
-- [ ] T103 [US3] Test FE: `LoanForm` hiện `[LOAN_LIMIT_REACHED] …` khi API trả lỗi — FE/features/loans/LoanForm.test.tsx
-- [ ] T104 [US3] 🚦 Cổng Code + UT: chạy test thật, dán kết quả — specs/logs/journal.md
+- [X] T088 [P] [US3] Tạo `LoanDto`, `CreateLoanRequest`, `ReturnLoanRequest` — API/Dtos/LoanDtos.cs
+- [X] T089 [US3] Tạo `ILoanRepository` + `LoanRepository`: `ListAsync` (chưa lọc), `CountActiveByMemberAsync`, `HasOverdueAsync` — API/Repositories/Interfaces/ILoanRepository.cs, API/Repositories/LoanRepository.cs
+- [X] T090 [US3] Cài cách tính trạng thái theo FR-027 với `today` truyền vào (data-model `Loan.Status`) — API/Domain/Loan.cs
+- [X] T091 [US3] Tạo `ILoanService` + `LoanService.CreateAsync` cho FR-017..FR-023 theo thứ tự trong DD (data-model `Loan.LoanDate`, `Loan.DueDate`) — API/Services/Interfaces/ILoanService.cs, API/Services/LoanService.cs
+- [X] T092 [US3] Cài `LoanService.ReturnAsync` cho FR-024, FR-025 (data-model `Loan.ReturnDate`) và `ListAsync` chưa lọc — API/Services/LoanService.cs
+- [X] T093 [US3] Tạo `LoansController`: `GET /api/loans`, `POST /api/loans`, `POST /api/loans/{code}/return`; đăng ký DI — API/Controllers/LoansController.cs, API/Program.cs
+- [X] T094 [US3] Test lập phiếu: `BR01_rejects_fourth_loan`, `BR02_due_date_is_loan_date_plus_14`, `BR03_rejects_when_member_has_overdue`, `FR017_default_loan_date_is_today`, `FR018_rejects_future_loan_date`, `FR022_rejects_when_no_copy_left`, `FR023_allows_second_copy_of_same_book` — TEST/Loans/LoanServiceTests.cs
+- [X] T095 [US3] Test thứ tự kiểm tra luật khi vi phạm nhiều luật cùng lúc, đúng như DD — TEST/Loans/LoanServiceTests.cs
+- [X] T096 [US3] Test trả sách: `FR024_*` (mặc định hôm nay, trước ngày mượn, sau hôm nay; số còn lại tăng lại), `FR025_rejects_return_twice` — TEST/Loans/LoanServiceTests.cs
+- [X] T097 [US3] Test API phiếu: 201/200/404/409 và `error.code` — TEST/Api/ApiTests.cs
+- [X] T098 [US3] Seed phiếu tính lùi từ `today`: 1 thành viên có 3 phiếu chưa trả (BR-01), 1 thành viên khác có phiếu quá hạn (BR-03), 1 sách hết cuốn, phiếu đã trả; 1 sách + 1 thành viên đã xoá mềm có phiếu đã trả — API/Data/SeedData.cs
+- [X] T099 [P] [US3] Tạo `loansApi` (list, create, return); create/return làm mới tag `Loans`, `Books`, `Members` — FE/features/loans/loansApi.ts
+- [X] T100 [US3] Tạo `LoanListPage` bản đầu: bảng tất cả phiếu, nút "+ Lập phiếu", nút "Trả sách" trên phiếu chưa trả, phân trang, loading/rỗng/lỗi — FE/features/loans/LoanListPage.tsx
+- [X] T101 [US3] Tạo `LoanForm` (chọn thành viên, chọn sách kèm số còn lại, ngày mượn điền sẵn hôm nay; ErrorBanner trong dialog) — FE/features/loans/LoanForm.tsx
+- [X] T102 [US3] Tạo `ReturnDialog` (ngày trả điền sẵn hôm nay) — FE/features/loans/ReturnDialog.tsx
+- [X] T103 [US3] Test FE: `LoanForm` hiện `[LOAN_LIMIT_REACHED] …` khi API trả lỗi — FE/features/loans/LoanForm.test.tsx
+- [X] T104 [US3] 🚦 Cổng Code + UT: chạy test thật, dán kết quả — specs/logs/journal.md
 
 **Checkpoint**: trên `/loans`, lập phiếu cho thành viên chưa có phiếu → hạn trả = ngày mượn + 14, số còn lại của sách giảm 1; lập phiếu cho thành viên seed đã có 3 phiếu → `[LOAN_LIMIT_REACHED]`; cho thành viên có phiếu quá hạn → `[LOAN_MEMBER_HAS_OVERDUE]`; bấm "Trả sách" → phiếu thành Đã trả.
 
@@ -216,4 +216,4 @@ Phase 0 (flow) → Phase 1 (skeleton) → Phase 2 (foundation) → US1 → US2 �
 
 ## Progress
 
-- Done: 86 / 120 (Phase 0–4 xong; Phase 5 — US3: DD Phiếu mượn T086 đã viết, chờ cổng duyệt T087)
+- Done: 104 / 120 (Phase 0–5 xong; tiếp theo Phase 6 — US4: lọc trạng thái, quá hạn nổi bật, rồi Review/QA/nghiệm thu entity Phiếu mượn)
