@@ -158,7 +158,7 @@
 - [X] T091 [US3] Tạo `ILoanService` + `LoanService.CreateAsync` cho FR-017..FR-023 theo thứ tự trong DD (data-model `Loan.LoanDate`, `Loan.DueDate`) — API/Services/Interfaces/ILoanService.cs, API/Services/LoanService.cs
 - [X] T092 [US3] Cài `LoanService.ReturnAsync` cho FR-024, FR-025 (data-model `Loan.ReturnDate`) và `ListAsync` chưa lọc — API/Services/LoanService.cs
 - [X] T093 [US3] Tạo `LoansController`: `GET /api/loans`, `POST /api/loans`, `POST /api/loans/{code}/return`; đăng ký DI — API/Controllers/LoansController.cs, API/Program.cs
-- [X] T094 [US3] Test lập phiếu: `BR01_rejects_fourth_loan`, `BR02_due_date_is_loan_date_plus_14`, `BR03_rejects_when_member_has_overdue`, `FR017_default_loan_date_is_today`, `FR018_rejects_future_loan_date`, `FR022_rejects_when_no_copy_left`, `FR023_allows_second_copy_of_same_book` — TEST/Loans/LoanServiceTests.cs
+- [X] T094 [US3] Test lập phiếu: `BR01_FR020_rejects_fourth_loan`, `BR02_FR019_due_date_is_loan_date_plus_14`, `BR03_FR021_rejects_when_member_has_overdue`, `FR017_default_loan_date_is_today`, `FR018_rejects_future_loan_date`, `FR022_rejects_when_no_copy_left`, `FR023_allows_second_copy_of_same_book` — TEST/Loans/LoanServiceTests.cs
 - [X] T095 [US3] Test thứ tự kiểm tra luật khi vi phạm nhiều luật cùng lúc, đúng như DD — TEST/Loans/LoanServiceTests.cs
 - [X] T096 [US3] Test trả sách: `FR024_*` (mặc định hôm nay, trước ngày mượn, sau hôm nay; số còn lại tăng lại), `FR025_rejects_return_twice` — TEST/Loans/LoanServiceTests.cs
 - [X] T097 [US3] Test API phiếu: 201/200/404/409 và `error.code` — TEST/Api/ApiTests.cs

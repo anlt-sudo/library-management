@@ -1,6 +1,6 @@
 # DD — Phiếu mượn (Loan)
 
-**Status**: Approved
+**Status**: Draft
 **Created**: 2026-12-02 | **Based on**: specs/product.md (US3, US4, FR-017..FR-029, FR-031, FR-032, BR-01..BR-03, OQ-01, OQ-02), specs/architecture.md (§3.1, §4 Loan, §5.1, §5.2, §5.3, §6, §7 Seed), specs/dd/book.md, specs/dd/member.md (mẫu đã duyệt)
 **Tasks**: T088–T103 (Phase 5, US3), T105–T110 (Phase 6, US4) — specs/tasks.md
 
@@ -194,6 +194,8 @@ Form đặt `noValidate`; FE không tự kiểm tra luật nghiệp vụ (BD §1
 
 ## 7. Test sẽ có
 
+> (updated 2026-12-02) Theo Review loan Vòng 2–3 (Minor): test của BR-01/02/03 mang thêm mã FR tương ứng theo quy ước `BR04_FR008_…` — `BR02_FR019_…` (FR-019), `BR01_FR020_…` (FR-020), `BR03_FR021_…` (FR-021). Chỉ đổi tên, không đổi nội dung kiểm tra.
+
 Test service dựng `LoanService` với `LoanRepository`, `MemberRepository`, `BookRepository` thật trên `TestDb`, `CodeGenerator` thật và `FakeClock.At(today)` (mặc định `today = 2026-12-01`). Sách/thành viên chuẩn bị bằng `LibraryDbContext`; phiếu "có sẵn" (quá hạn, đã trả) chèn thẳng bằng context để đặt được ngày tuỳ ý.
 
 **`TEST/Loans/LoanServiceTests.cs`** — lập phiếu (T094)
@@ -201,7 +203,7 @@ Test service dựng `LoanService` với `LoanRepository`, `MemberRepository`, `B
 | Test | Kiểm tra | AC |
 |------|----------|----|
 | `FR017_creates_loan_and_updates_counts` | Lập phiếu ngày 2026-12-01 → DTO đủ trường, `Status = Borrowing`, mã `L0001`; `available` của sách giảm 1, `activeLoanCount` của thành viên tăng 1 (đọc lại qua `BookService`/`MemberService` hoặc repository) | US3-1 |
-| `BR02_due_date_is_loan_date_plus_14` | Ngày mượn 2026-12-01 → hạn trả 2026-12-15; ngày mượn lùi 2026-11-20 → 2026-12-04 | US3-1 |
+| `BR02_FR019_due_date_is_loan_date_plus_14` | Ngày mượn 2026-12-01 → hạn trả 2026-12-15; ngày mượn lùi 2026-11-20 → 2026-12-04 | US3-1 |
 | `FR017_default_loan_date_is_today` | `LoanDate = null` → `LoanDate = today` | US3-2 |
 | `FR017_generates_next_loan_code` | Đã có `L0007` → phiếu mới `L0008` | — |
 | `FR017_rejects_missing_member_or_book` | `memberCode`/`bookCode` `null`, rỗng, chỉ khoảng trắng → `VALIDATION_REQUIRED` đúng `field` | — |
@@ -209,10 +211,10 @@ Test service dựng `LoanService` với `LoanRepository`, `MemberRepository`, `B
 | `FR017_rejects_unknown_or_deleted_book` | Mã không có / sách đã xoá → `BOOK_NOT_FOUND`, `field = bookCode` | — |
 | `FR018_rejects_future_loan_date` | `today + 1` → `LOAN_DATE_IN_FUTURE`, `field = loanDate`; không tạo phiếu | US3-3 |
 | `FR018_allows_past_loan_date_even_if_already_overdue` | Ngày mượn `today − 30` → tạo được, `Status = Overdue` (OQ-02) | — |
-| `BR01_rejects_fourth_loan` | Thành viên có 3 phiếu chưa trả (không quá hạn) → `LOAN_LIMIT_REACHED`; không tạo phiếu | US3-4 |
-| `BR01_returned_loans_do_not_count` | 3 phiếu, 1 đã trả → lập được phiếu mới | — |
-| `BR03_rejects_when_member_has_overdue` | Thành viên có 1 phiếu chưa trả hạn `today − 1` → `LOAN_MEMBER_HAS_OVERDUE` | US3-5 |
-| `BR03_due_today_or_returned_late_does_not_block` | Phiếu chưa trả hạn đúng `today`, và phiếu đã trả trễ → vẫn lập được | — |
+| `BR01_FR020_rejects_fourth_loan` | Thành viên có 3 phiếu chưa trả (không quá hạn) → `LOAN_LIMIT_REACHED`; không tạo phiếu | US3-4 |
+| `BR01_FR020_returned_loans_do_not_count` | 3 phiếu, 1 đã trả → lập được phiếu mới | — |
+| `BR03_FR021_rejects_when_member_has_overdue` | Thành viên có 1 phiếu chưa trả hạn `today − 1` → `LOAN_MEMBER_HAS_OVERDUE` | US3-5 |
+| `BR03_FR021_due_today_or_returned_late_does_not_block` | Phiếu chưa trả hạn đúng `today`, và phiếu đã trả trễ → vẫn lập được | — |
 | `FR022_rejects_when_no_copy_left` | Sách số lượng 1 đang có 1 phiếu chưa trả → `LOAN_BOOK_UNAVAILABLE`, thông báo có tên sách, `field = bookCode` | US3-6 |
 | `FR023_allows_second_copy_of_same_book` | Thành viên đang mượn 1 cuốn sách X (số lượng 2) → lập thêm phiếu sách X được; `available` = 0 | US3-7 |
 
@@ -225,8 +227,8 @@ Thứ tự kiểm tra (T095) — mỗi test dựng dữ liệu vi phạm **đồ
 | `FR017_member_not_found_checked_before_book_not_found` | thành viên không tồn tại + sách không tồn tại | `MEMBER_NOT_FOUND` |
 | `FR017_book_not_found_checked_before_FR018` | sách không tồn tại + ngày mượn tương lai | `BOOK_NOT_FOUND` |
 | `FR018_checked_before_BR03` | ngày mượn tương lai + thành viên có phiếu quá hạn | `LOAN_DATE_IN_FUTURE` |
-| `BR03_checked_before_BR01` | thành viên có 3 phiếu chưa trả, 1 trong số đó quá hạn | `LOAN_MEMBER_HAS_OVERDUE` |
-| `BR01_checked_before_FR022` | thành viên đủ 3 phiếu + sách còn 0 | `LOAN_LIMIT_REACHED` |
+| `BR03_FR021_checked_before_BR01` | thành viên có 3 phiếu chưa trả, 1 trong số đó quá hạn | `LOAN_MEMBER_HAS_OVERDUE` |
+| `BR01_FR020_checked_before_FR022` | thành viên đủ 3 phiếu + sách còn 0 | `LOAN_LIMIT_REACHED` |
 
 Trả sách (T096)
 
