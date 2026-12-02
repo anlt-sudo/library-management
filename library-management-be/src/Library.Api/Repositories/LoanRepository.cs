@@ -10,8 +10,19 @@ public class LoanRepository(LibraryDbContext context) : BaseRepository<Loan>(con
     // Loan không xoá mềm; luôn nạp kèm Member, Book để LoanDto có tên kể cả khi sách/thành viên đã xoá (dd/loan.md §1.3).
     protected override IQueryable<Loan> Active => Set.Include(l => l.Member).Include(l => l.Book);
 
-    public async Task<IReadOnlyList<Loan>> ListAsync() =>
-        await Active.OrderByDescending(l => l.LoanDate).ThenByDescending(l => l.Code).ToListAsync();
+    // Điều kiện lọc là FR-027 viết lại cho SQL; ba điều kiện loại trừ nhau và phủ hết (dd/loan.md §1.3).
+    public async Task<IReadOnlyList<Loan>> ListAsync(LoanStatus? status, DateOnly today)
+    {
+        var query = status switch
+        {
+            LoanStatus.Returned => Active.Where(l => l.ReturnDate != null),
+            LoanStatus.Overdue => Active.Where(l => l.ReturnDate == null && l.DueDate < today),
+            LoanStatus.Borrowing => Active.Where(l => l.ReturnDate == null && l.DueDate >= today),
+            _ => Active,
+        };
+
+        return await query.OrderByDescending(l => l.LoanDate).ThenByDescending(l => l.Code).ToListAsync();
+    }
 
     public Task<int> CountActiveByMemberAsync(int memberId) =>
         Set.CountAsync(l => l.MemberId == memberId && l.ReturnDate == null);

@@ -466,7 +466,7 @@ public class LoanServiceTests(PostgresFixture postgres)
         await AddLoanAsync(db, "M0002", "B0001", Today.AddDays(-1));
         await using var context = db.CreateContext();
 
-        var loans = await Service(context).ListAsync();
+        var loans = await Service(context).ListAsync(null);
 
         Assert.Equal(["L0003", "L0002", "L0001"], loans.Select(l => l.Code));
         Assert.Equal("Lê Hoàng Cường", loans[2].MemberName);
@@ -479,6 +479,76 @@ public class LoanServiceTests(PostgresFixture postgres)
         Assert.Equal(Today.AddDays(13), newest.DueDate);
         Assert.Null(newest.ReturnDate);
         Assert.Equal(LoanStatus.Borrowing, newest.Status);
+    }
+
+    // ---- Lọc trạng thái và seed (T107, US4) ----
+
+    [Fact]
+    public async Task FR028_filters_by_status()
+    {
+        await using var db = await SeedAsync();
+        var returned = await AddLoanAsync(db, "M0001", "B0001", Today.AddDays(-30), returnDate: Today.AddDays(-10));
+        var overdue = await AddLoanAsync(db, "M0002", "B0001", Today.AddDays(-15)); // hạn hôm qua
+        var dueToday = await AddLoanAsync(db, "M0001", "B0004", Today.AddDays(-14)); // hạn hôm nay
+        var borrowing = await AddLoanAsync(db, "M0002", "B0004", Today.AddDays(-1));
+        await using var context = db.CreateContext();
+        var service = Service(context);
+
+        var all = await service.ListAsync(null);
+        var byBorrowing = await service.ListAsync("Borrowing");
+        var byOverdue = await service.ListAsync("Overdue");
+        var byReturned = await service.ListAsync("Returned");
+
+        Assert.Equal([borrowing, dueToday], byBorrowing.Select(l => l.Code));
+        Assert.All(byBorrowing, l => Assert.Equal(LoanStatus.Borrowing, l.Status));
+        Assert.Equal([overdue], byOverdue.Select(l => l.Code));
+        Assert.Equal(LoanStatus.Overdue, byOverdue[0].Status);
+        Assert.Equal([returned], byReturned.Select(l => l.Code));
+        Assert.Equal(LoanStatus.Returned, byReturned[0].Status);
+        Assert.Equal(
+            all.Select(l => l.Code).Order(),
+            byBorrowing.Concat(byOverdue).Concat(byReturned).Select(l => l.Code).Order());
+        Assert.Equal(all.Select(l => l.Code), (await service.ListAsync("")).Select(l => l.Code));
+    }
+
+    [Theory]
+    [InlineData("Late")]
+    [InlineData("borrowing")]
+    [InlineData("1")]
+    public async Task FR028_rejects_unknown_status(string status)
+    {
+        await using var db = await SeedAsync();
+        await using var context = db.CreateContext();
+
+        var error = await Assert.ThrowsAsync<BusinessException>(() => Service(context).ListAsync(status));
+
+        Assert.Equal(ErrorCodes.InvalidRequest, error.Code);
+        Assert.Null(error.Field);
+    }
+
+    [Fact]
+    public async Task FR031_seed_has_overdue_loan()
+    {
+        await using var db = await TestDb.CreateAsync(postgres);
+        await using (var seed = db.CreateContext())
+        {
+            SeedData.Seed(seed, FakeClock.At(Today));
+        }
+
+        await using var context = db.CreateContext();
+        var loans = await Service(context).ListAsync(null);
+
+        Assert.Equal(10, loans.Count);
+        Assert.Contains(loans, l => l.Status == LoanStatus.Overdue);
+        Assert.Contains(loans, l => l.Status == LoanStatus.Borrowing);
+        Assert.Contains(loans, l => l.Status == LoanStatus.Returned);
+        Assert.Equal(3, loans.Count(l => l.MemberCode == "M0001" && l.ReturnDate == null));
+        Assert.DoesNotContain(loans, l => l.MemberCode == "M0001" && l.Status == LoanStatus.Overdue);
+        Assert.Equal(0, await AvailableAsync(context, "B0009"));
+        Assert.Contains(loans, l => l.BookTitle == "Truyện Kiều" && l.Status == LoanStatus.Returned);
+        Assert.Contains(loans, l => l.MemberName == "Đỗ Quang Huy" && l.Status == LoanStatus.Returned);
+        Assert.True(await context.Books.AnyAsync(b => b.Title == "Truyện Kiều" && b.IsDeleted));
+        Assert.True(await context.Members.AnyAsync(m => m.FullName == "Đỗ Quang Huy" && m.IsDeleted));
     }
 
     // ---- Hỗ trợ ----

@@ -4,8 +4,8 @@ namespace Library.Api.Repositories.Interfaces;
 
 public interface ILoanRepository : IBaseRepository<Loan>
 {
-    // Mọi phiếu kèm Member, Book (kể cả đã xoá mềm); mới nhất trước.
-    Task<IReadOnlyList<Loan>> ListAsync();
+    // Phiếu kèm Member, Book (kể cả đã xoá mềm); mới nhất trước. status = null → không lọc (FR-027, FR-028).
+    Task<IReadOnlyList<Loan>> ListAsync(LoanStatus? status, DateOnly today);
 
     // Số phiếu chưa trả của thành viên (BR-01).
     Task<int> CountActiveByMemberAsync(int memberId);

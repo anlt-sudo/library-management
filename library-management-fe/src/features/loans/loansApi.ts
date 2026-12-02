@@ -1,5 +1,5 @@
 import { baseApi } from '../../api/baseApi'
-import type { LoanDto } from '../../api/types'
+import type { LoanDto, LoanStatus } from '../../api/types'
 
 export interface CreateLoanInput {
   memberCode: string
@@ -22,8 +22,9 @@ export function todayIso(now = new Date()): string {
 
 export const loansApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
-    getLoans: build.query<LoanDto[], void>({
-      query: () => '/loans',
+    // status bỏ trống = Tất cả, không gửi tham số (FR-028).
+    getLoans: build.query<LoanDto[], { status?: LoanStatus }>({
+      query: ({ status }) => ({ url: '/loans', params: status ? { status } : undefined }),
       providesTags: ['Loans'],
     }),
     // Lập/trả phiếu đổi số còn lại của sách và số sách chưa trả của thành viên → làm mới cả ba.

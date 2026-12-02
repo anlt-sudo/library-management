@@ -11,8 +11,8 @@ namespace Library.Api.Controllers;
 public class LoansController(ILoanService loanService) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<ApiResponse<IReadOnlyList<LoanDto>>>> List() =>
-        Ok(ApiResponse<IReadOnlyList<LoanDto>>.Ok(await loanService.ListAsync()));
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<LoanDto>>>> List([FromQuery] string? status) =>
+        Ok(ApiResponse<IReadOnlyList<LoanDto>>.Ok(await loanService.ListAsync(status)));
 
     // Không có API đọc một phiếu nên trả 201 không kèm Location.
     [HttpPost]

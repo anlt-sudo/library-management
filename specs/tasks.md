@@ -179,13 +179,13 @@
 **Goal**: lọc phiếu theo trạng thái, phiếu quá hạn nổi bật; hoàn tất entity Phiếu mượn qua review, QA, nghiệm thu.
 **Independent test**: với dữ liệu seed, lọc từng trạng thái và nhận ra ngay phiếu quá hạn.
 
-- [ ] T105 [US4] Thêm lọc `status` vào `LoanRepository.ListAsync` và `LoanService.ListAsync`; status lạ → `INVALID_REQUEST`; sắp mới nhất trước — API/Repositories/LoanRepository.cs, API/Services/LoanService.cs, API/Controllers/LoansController.cs
-- [ ] T106 [US4] Test trạng thái: `FR027_overdue_when_today_after_due_date`, `FR027_borrowing_on_due_date`, `FR027_returned_late_is_returned` — TEST/Loans/LoanStatusTests.cs
-- [ ] T107 [US4] Test lọc và seed: `FR028_filters_by_status`, `FR031_seed_has_overdue_loan` — TEST/Loans/LoanServiceTests.cs
-- [ ] T108 [P] [US4] Tạo `Tabs`, `StatusBadge`, nhãn và kiểu hiển thị trạng thái — FE/components/Tabs.tsx, FE/components/StatusBadge.tsx, FE/constants/loanStatus.ts
-- [ ] T109 [US4] Thêm hàng tab Tất cả / Đang mượn / Quá hạn / Đã trả, cột trạng thái, tô nổi bật dòng Quá hạn (FR-029) — FE/features/loans/LoanListPage.tsx, FE/features/loans/loansApi.ts
-- [ ] T110 [US4] Test FE: dòng Overdue có lớp nổi bật; đổi tab gọi API với đúng `status` — FE/features/loans/LoanListPage.test.tsx
-- [ ] T111 [US4] 🚦 Cổng Code + UT: chạy test thật, dán kết quả — specs/logs/journal.md
+- [X] T105 [US4] Thêm lọc `status` vào `LoanRepository.ListAsync` và `LoanService.ListAsync`; status lạ → `INVALID_REQUEST`; sắp mới nhất trước — API/Repositories/LoanRepository.cs, API/Services/LoanService.cs, API/Controllers/LoansController.cs
+- [X] T106 [US4] Test trạng thái: `FR027_overdue_when_today_after_due_date`, `FR027_borrowing_on_due_date`, `FR027_returned_late_is_returned` — TEST/Loans/LoanStatusTests.cs
+- [X] T107 [US4] Test lọc và seed: `FR028_filters_by_status`, `FR031_seed_has_overdue_loan` — TEST/Loans/LoanServiceTests.cs
+- [X] T108 [P] [US4] Tạo `Tabs`, `StatusBadge`, nhãn và kiểu hiển thị trạng thái — FE/components/Tabs.tsx, FE/components/StatusBadge.tsx, FE/constants/loanStatus.ts
+- [X] T109 [US4] Thêm hàng tab Tất cả / Đang mượn / Quá hạn / Đã trả, cột trạng thái, tô nổi bật dòng Quá hạn (FR-029) — FE/features/loans/LoanListPage.tsx, FE/features/loans/loansApi.ts
+- [X] T110 [US4] Test FE: dòng Overdue có lớp nổi bật; đổi tab gọi API với đúng `status` — FE/features/loans/LoanListPage.test.tsx
+- [X] T111 [US4] 🚦 Cổng Code + UT: chạy test thật, dán kết quả — specs/logs/journal.md
 - [ ] T112 [US4] 🚦 Cổng Review entity Phiếu mượn (US3 + US4): phiên Reviewer riêng, `/review-entity loan`, lặp tới APPROVE — specs/review/loan.md
 - [ ] T113 [US4] 🚦 Cổng QA: ma trận 15 kịch bản US3 + US4 ↔ test, coverage ≥ 80% — specs/ut/loan.md, specs/ut/coverage/
 - [ ] T114 [US4] 🚦 Nghiệm thu entity Phiếu mượn: ghi nhật ký, commit — specs/logs/journal.md
@@ -216,4 +216,4 @@ Phase 0 (flow) → Phase 1 (skeleton) → Phase 2 (foundation) → US1 → US2 �
 
 ## Progress
 
-- Done: 104 / 120 (Phase 0–5 xong; tiếp theo Phase 6 — US4: lọc trạng thái, quá hạn nổi bật, rồi Review/QA/nghiệm thu entity Phiếu mượn)
+- Done: 111 / 120 (Phase 0–5 xong; Phase 6 xong T105–T111 (code + UT US4); còn cổng T112 Review vòng 2 ở phiên Reviewer riêng → T113 QA → T114 nghiệm thu)

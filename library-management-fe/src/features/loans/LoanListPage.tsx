@@ -1,8 +1,11 @@
 import { useState } from 'react'
-import type { LoanDto } from '../../api/types'
+import type { LoanDto, LoanStatus } from '../../api/types'
 import EmptyState from '../../components/EmptyState'
 import ErrorBanner from '../../components/ErrorBanner'
 import Pagination, { PAGE_SIZE } from '../../components/Pagination'
+import StatusBadge from '../../components/StatusBadge'
+import Tabs from '../../components/Tabs'
+import { LOAN_STATUS_TABS } from '../../constants/loanStatus'
 import { MESSAGES } from '../../constants/messages'
 import { useApiError } from '../../hooks/useApiError'
 import LoanForm from './LoanForm'
@@ -11,12 +14,13 @@ import ReturnDialog from './ReturnDialog'
 
 type Dialog = { kind: 'create' } | { kind: 'return'; loan: LoanDto } | null
 
-// Phase 5: chưa có cột trạng thái và tab lọc (thêm ở Phase 6, dd/loan.md §5).
+// Tab lọc trạng thái và dòng quá hạn tô đỏ (FR-028, FR-029, dd/loan.md §5).
 export default function LoanListPage() {
+  const [status, setStatus] = useState<LoanStatus | ''>('')
   const [page, setPage] = useState(1)
   const [dialog, setDialog] = useState<Dialog>(null)
 
-  const loans = useGetLoansQuery()
+  const loans = useGetLoansQuery({ status: status || undefined })
   const loadError = useApiError(loans.error)
 
   const rows = loans.data ?? []
@@ -26,6 +30,14 @@ export default function LoanListPage() {
     <section>
       <ErrorBanner error={loadError} />
       <div className="toolbar">
+        <Tabs
+          items={LOAN_STATUS_TABS}
+          value={status}
+          onChange={(next) => {
+            setStatus(next)
+            setPage(1)
+          }}
+        />
         <button type="button" className="btn" onClick={() => setDialog({ kind: 'create' })}>
           {MESSAGES.addLoan}
         </button>
@@ -46,12 +58,13 @@ export default function LoanListPage() {
                 <th>Ngày mượn</th>
                 <th>Hạn trả</th>
                 <th>Ngày trả</th>
+                <th>Trạng thái</th>
                 <th aria-label="Thao tác" />
               </tr>
             </thead>
             <tbody>
               {pageRows.map((loan) => (
-                <tr key={loan.code}>
+                <tr key={loan.code} className={loan.status === 'Overdue' ? 'table__row--overdue' : undefined}>
                   <td>{loan.code}</td>
                   <td>
                     {loan.memberName} <small>{loan.memberCode}</small>
@@ -62,6 +75,9 @@ export default function LoanListPage() {
                   <td>{loan.loanDate}</td>
                   <td>{loan.dueDate}</td>
                   <td>{loan.returnDate ?? '—'}</td>
+                  <td>
+                    <StatusBadge status={loan.status} />
+                  </td>
                   <td className="table__actions">
                     {loan.returnDate === null && (
                       <button

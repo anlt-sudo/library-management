@@ -17,10 +17,10 @@ public class LoanService(
     // BR-01: tối đa 3 phiếu chưa trả mỗi thành viên.
     private const int MaxActiveLoans = 3;
 
-    public async Task<IReadOnlyList<LoanDto>> ListAsync()
+    public async Task<IReadOnlyList<LoanDto>> ListAsync(string? status)
     {
         var today = Today();
-        var loans = await loanRepository.ListAsync();
+        var loans = await loanRepository.ListAsync(ParseStatus(status), today);
         return loans.Select(l => ToDto(l, today)).ToList();
     }
 
@@ -107,6 +107,19 @@ public class LoanService(
         await loanRepository.SaveChangesAsync();
 
         return ToDto(loan, today);
+    }
+
+    // FR-028: rỗng = không lọc; chỉ nhận đúng tên trạng thái, phân biệt hoa thường, không nhận số (dd/loan.md §3.1).
+    private static LoanStatus? ParseStatus(string? status)
+    {
+        if (string.IsNullOrEmpty(status))
+        {
+            return null;
+        }
+
+        return Enum.GetNames<LoanStatus>().Contains(status)
+            ? Enum.Parse<LoanStatus>(status)
+            : throw new BusinessException(ErrorCodes.InvalidRequest);
     }
 
     private DateOnly Today() => DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);

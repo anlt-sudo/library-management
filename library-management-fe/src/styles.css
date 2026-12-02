@@ -212,6 +212,55 @@ body {
   white-space: nowrap;
 }
 
+/* FR-029: phiếu quá hạn tô nền đỏ nhạt cả dòng. */
+.table__row--overdue td {
+  background: #fff4f6;
+}
+
+.tabs {
+  display: flex;
+  gap: 32px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tabs__item {
+  padding: 8px 4px 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tabs__item--active {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.status-badge--borrowing {
+  color: var(--color-primary);
+}
+
+.status-badge--overdue {
+  color: var(--color-danger);
+  background: #ffe8ec;
+}
+
+.status-badge--returned {
+  color: var(--color-success);
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
