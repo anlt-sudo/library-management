@@ -31,7 +31,7 @@ Tên test BE thuộc `Library.Tests.Books.BookServiceTests` (trừ khi ghi `ApiT
 | US1-6 | Mã sai định dạng hoặc đã dùng → từ chối, có mã lỗi + thông báo tiếng Việt | `FR004_rejects_invalid_code_format` (5 case: `B12`, `b0001`, `X0001`, `B00012`, `B００01`), `FR004_rejects_duplicate_code` (assert thông báo "Mã sách B0001 đã được sử dụng."), `FR004_rejects_code_of_deleted_book`; `ApiTests.Books_post_duplicate_returns_409` (`error.code`, `error.field = code`) | ✅ |
 | US1-7 | Form sửa: mã không sửa được | `FR006_updates_fields_but_not_code`; `ApiTests.Books_put_and_delete_return_200` (body gửi `code = B0000`, mã vẫn là B0904) | ✅ (phần giao diện: xem §4) |
 | US1-8 | SL 5, 3 cuốn đang mượn, sửa thành 2 → từ chối | `FR007_rejects_quantity_below_active_loans` (đúng số liệu 5/3/2; thông báo có "(3)"); biên: `FR007_allows_quantity_equal_active_loans` | ✅ |
-| US1-9 | Sách còn phiếu chưa trả → không xoá được (BR-04) | `BR04_rejects_delete_book_with_active_loan` (mã lỗi, thông báo, `IsDeleted` vẫn `false`) | ✅ |
+| US1-9 | Sách còn phiếu chưa trả → không xoá được (BR-04) | `BR04_FR008_rejects_delete_book_with_active_loan` (mã lỗi, thông báo, `IsDeleted` vẫn `false`) | ✅ |
 | US1-10 | Không còn phiếu chưa trả → xoá: biến mất khỏi danh sách và lựa chọn khi lập phiếu, phiếu đã trả vẫn đủ tên sách | `FR009_soft_deleted_book_hidden_but_kept_on_loans` (mất khỏi `SearchAsync`, `GetByCode` → `BOOK_NOT_FOUND`, dòng `Book` còn với `IsDeleted = true`, 2 phiếu cũ vẫn đọc được tên); `FR009_delete_twice_not_found`; `ApiTests.Books_put_and_delete_return_200` (GET sau xoá → 404) | ✅ (lựa chọn khi lập phiếu: xem §4) |
 
 ## 3. Ma trận FR/BR ↔ test
@@ -45,7 +45,7 @@ Tên test BE thuộc `Library.Tests.Books.BookServiceTests` (trừ khi ghi `ApiT
 | FR-005 | 5 phương thức (13 case) | `FR005_rejects_missing_required_fields` (×5 trường, mỗi trường thử `null`/`""`/khoảng trắng), `FR005_rejects_quantity_out_of_range` (×3: 0, −1, 10000), `FR005_rejects_too_long_fields` (×3), `FR005_accepts_boundary_lengths_and_quantity`, `FR005_reports_first_error_in_field_order`; `ApiTests.Books_post_invalid_returns_400_with_field` | ✅ |
 | FR-006 | 3 | `FR006_updates_fields_but_not_code`, `FR006_update_unknown_or_deleted_book_not_found`, `FR006_update_validates_fields` | ✅ |
 | FR-007 | 2 | `FR007_rejects_quantity_below_active_loans`, `FR007_allows_quantity_equal_active_loans` | ✅ |
-| FR-008 / BR-04 | 1 | `BR04_rejects_delete_book_with_active_loan` — FR-008 chính là BR-04 áp cho sách (product.md: "FR-008 (US1, BR-04)"). Không có test mang mã `FR008` trong tên (Review #3, Minor) | ✅ (ghi chú tên) |
+| FR-008 / BR-04 | 1 | `BR04_FR008_rejects_delete_book_with_active_loan` — FR-008 chính là BR-04 áp cho sách (product.md: "FR-008 (US1, BR-04)"). Tên mang cả hai mã sau CR ngày 2026-12-02 (Review #3) | ✅ |
 | FR-009 | 2 | `FR009_soft_deleted_book_hidden_but_kept_on_loans`, `FR009_delete_twice_not_found` | ✅ |
 | FR-030 (phần Sách) | 5 BE + 1 FE | `ApiTests.Books_get_unknown_returns_404_book_not_found`, `Books_post_duplicate_returns_409`, `Books_post_invalid_returns_400_with_field`, `Books_post_quantity_with_wrong_json_type_returns_INVALID_REQUEST`, `Books_put_and_delete_return_200`; FE `BookListPage › shows ErrorBanner with [CODE] message when the API fails (FR-030)` | ✅ |
 

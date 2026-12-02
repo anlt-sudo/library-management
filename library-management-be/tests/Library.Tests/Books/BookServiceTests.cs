@@ -444,7 +444,7 @@ public class BookServiceTests(PostgresFixture postgres)
     // ---- Xoá (T056) ----
 
     [Fact]
-    public async Task BR04_rejects_delete_book_with_active_loan()
+    public async Task BR04_FR008_rejects_delete_book_with_active_loan()
     {
         await using var db = await TestDb.CreateAsync(postgres);
         await using (var context = db.CreateContext())
