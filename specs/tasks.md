@@ -109,7 +109,7 @@
 - [X] T064 [US1] 🚦 Cổng Code + UT: chạy `dotnet test` (kèm coverage) và `npm test` thật, dán kết quả vào nhật ký — specs/logs/journal.md
 - [X] T065 [US1] 🚦 Cổng Review: mở phiên Reviewer riêng, chạy `/review-entity book`; nếu REQUEST CHANGES thì Dev sửa và review lại tới khi APPROVE — specs/review/book.md
 - [X] T066 [US1] 🚦 Cổng QA: ma trận 10 kịch bản chấp nhận US1 ↔ test, báo cáo coverage HTML — specs/ut/book.md, specs/ut/coverage/
-- [ ] T067 [US1] 🚦 Nghiệm thu: người điều phối kiểm checkpoint, ghi nhật ký, commit — specs/logs/journal.md
+- [X] T067 [US1] 🚦 Nghiệm thu: người điều phối kiểm checkpoint, ghi nhật ký, commit — specs/logs/journal.md
 
 **Checkpoint**: mở `/books` thấy sách seed kèm số còn lại; tìm "tô hoài" ra đúng sách; lọc một thể loại; thêm sách với mã điền sẵn; sửa số lượng; xoá sách đó thì nó biến mất. ✅ MVP bắt đầu demo được từ đây.
 
@@ -216,4 +216,4 @@ Phase 0 (flow) → Phase 1 (skeleton) → Phase 2 (foundation) → US1 → US2 �
 
 ## Progress
 
-- Done: 66 / 120 (Phase 0–2 xong; Phase 3: T048–T066 xong, chờ nghiệm thu T067)
+- Done: 67 / 120 (Phase 0–3 xong; Phase 4: bắt đầu)
