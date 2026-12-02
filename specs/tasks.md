@@ -151,7 +151,7 @@
 > DD Phiếu mượn viết một lần ở phase này và bao cả US3 lẫn US4. Review, QA và nghiệm thu của entity Phiếu mượn làm ở cuối Phase 6.
 
 - [X] T086 [US3] Viết DD Phiếu mượn cho US3 + US4: luồng lập/trả/liệt kê, validate, **thứ tự kiểm tra luật khi lập phiếu** (vd. tồn tại → ngày → BR-03 → BR-01 → còn sách), tệp và test sẽ tạo — specs/dd/loan.md
-- [ ] T087 [US3] 🚦 Cổng DD: duyệt, `**Status**: Approved`, ghi nhật ký, commit — specs/dd/loan.md, specs/logs/journal.md
+- [X] T087 [US3] 🚦 Cổng DD: duyệt, `**Status**: Approved`, ghi nhật ký, commit — specs/dd/loan.md, specs/logs/journal.md
 - [ ] T088 [P] [US3] Tạo `LoanDto`, `CreateLoanRequest`, `ReturnLoanRequest` — API/Dtos/LoanDtos.cs
 - [ ] T089 [US3] Tạo `ILoanRepository` + `LoanRepository`: `ListAsync` (chưa lọc), `CountActiveByMemberAsync`, `HasOverdueAsync` — API/Repositories/Interfaces/ILoanRepository.cs, API/Repositories/LoanRepository.cs
 - [ ] T090 [US3] Cài cách tính trạng thái theo FR-027 với `today` truyền vào (data-model `Loan.Status`) — API/Domain/Loan.cs
