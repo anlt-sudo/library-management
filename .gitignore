@@ -27,3 +27,6 @@ dist/
 
 # Claude Code (cục bộ)
 .claude/settings.local.json
+
+# Tệp thử của bước kiểm tra phiên Reviewer (skill review-entity); không bao giờ commit
+.probe

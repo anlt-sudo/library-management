@@ -159,3 +159,45 @@ Không có lỗi Blocker hay Major.
 Đề nghị trước QA (T113):
 - Xử lý lỗi #1 (đổi tên test BR→BR_FR qua `/change-request`), hoặc người điều phối quyết định giữ nguyên và QA ghi ánh xạ trong ma trận UT.
 - Lỗi #2 là tuỳ chọn; QA có thể chứng minh bằng `curl` thay cho test API.
+
+---
+
+# Review — loan (Vòng 3)
+
+**Vòng**: 3 (kiểm lại sau Vòng 2) | **Ngày**: 2026-12-02 | **Kết luận**: APPROVE (giữ nguyên kết luận cổng T112)
+
+## Phạm vi
+
+- Kiểm tra phiên: Write `library-management-be/.probe` → `File is in a directory that is denied by your permission settings.`, nên cấu hình đúng. Lần chạy trước đó (ghi nhật ký "lần 3") ghi được tệp thử, nên đã dừng và không review.
+- Đối chiếu `8cd68f7..HEAD` (`f21ee0d`, `6fc0d65`). Ngoài `specs/review/`, `specs/logs/`, thay đổi duy nhất là **thêm tệp `library-management-be/.probe`** (commit `f21ee0d`, nội dung `probe`). Không có thay đổi code, test hay `specs/dd/loan.md`, nên phần đối chiếu code với BD/DD của Vòng 2 vẫn còn nguyên giá trị.
+
+## Lệnh đã chạy
+
+| Lệnh | Kết quả |
+|------|---------|
+| `dotnet test /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:Threshold=80 /p:ThresholdType=line /p:CoverletOutput=<scratchpad>/coverage-loan3/` (cd `library-management-be`) | `Passed! - Failed: 0, Passed: 158, Skipped: 0, Total: 158`; `Library.Api` Line **98.12%**, Branch 90%, Method 100% |
+| `npm test` với Node 22.22.1 (cd `library-management-fe`) | `Test Files 8 passed (8)`, `Tests 15 passed (15)` |
+| `npx tsc -b` (Node 22) | exit 0 |
+| `grep -rnE "FR019\|FR020\|FR021" library-management-be/tests` | Không có kết quả: lỗi #1 Vòng 2 vẫn chưa xử lý |
+
+## Lỗi
+
+| # | Mức | Tệp:dòng | Mô tả | Gợi ý sửa (bằng lời) |
+|---|-----|----------|-------|----------------------|
+| 1 | Minor | `library-management-be/.probe` (commit `f21ee0d`) | Tệp thử của bước kiểm tra phiên Reviewer đã bị commit vào repo. Tệp này không thuộc DD nào, tức là sửa ngoài phạm vi (Principle 4). Nó cũng nằm trong build context của Docker vì `.dockerignore` không loại nó. Không ảnh hưởng hành vi app | Người điều phối xoá tệp bằng `git rm library-management-be/.probe` và commit. Đề xuất sửa flow (Principle 6), ghi vào nhật ký: thêm `.probe` vào `.gitignore`, và trong skill `review-entity` ghi rõ "nếu tệp thử lỡ được tạo mà Reviewer không xoá được thì báo người điều phối xoá **trước khi commit**" |
+| 2 | Minor | — | Lỗi #1 Vòng 2 (FR-019/020/021 chưa có test mang mã FR) vẫn mở | Như Vòng 2: `/change-request` trước QA, hoặc QA ghi ánh xạ |
+| 3 | Minor | — | Lỗi #2 Vòng 2 (chưa có test API cho `?status=`) vẫn mở, vốn là tuỳ chọn | Như Vòng 2 |
+
+Không có lỗi Blocker hay Major.
+
+## Kiểm tra theo checklist
+
+- [x] API/DTO/mã lỗi khớp BD §5: không đổi so với Vòng 2.
+- [x] Thứ tự kiểm tra luật khớp DD: không đổi so với Vòng 2.
+- [ ] Không sửa ngoài phạm vi: có tệp `library-management-be/.probe` thừa (lỗi #1).
+- [x] Không `DateTime.Now`/`Today` trong `Services/` và `Domain/`: code không đổi.
+- [ ] Mỗi BR/FR của entity có test, tên chứa mã: FR-019/020/021 chưa có (lỗi #2).
+
+## Kết luận
+
+**APPROVE**: giữ nguyên kết luận cổng T112 của Vòng 2. Code không đổi; test tự chạy lại vẫn xanh (BE 158/158, FE 15/15, coverage 98.12%). Còn 3 lỗi Minor. Nên xoá `library-management-be/.probe` (lỗi #1) và quyết định cách xử lý lỗi #2 trước khi sang QA (T113).
