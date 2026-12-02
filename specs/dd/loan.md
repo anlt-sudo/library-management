@@ -1,6 +1,6 @@
 # DD — Phiếu mượn (Loan)
 
-**Status**: Draft
+**Status**: Approved
 **Created**: 2026-12-02 | **Based on**: specs/product.md (US3, US4, FR-017..FR-029, FR-031, FR-032, BR-01..BR-03, OQ-01, OQ-02), specs/architecture.md (§3.1, §4 Loan, §5.1, §5.2, §5.3, §6, §7 Seed), specs/dd/book.md, specs/dd/member.md (mẫu đã duyệt)
 **Tasks**: T088–T103 (Phase 5, US3), T105–T110 (Phase 6, US4) — specs/tasks.md
 
