@@ -135,9 +135,9 @@
 - [X] T080 [US2] Tạo `MemberForm` (dialog 2 cột; mã điền sẵn, khoá khi sửa; lỗi theo trường) — FE/features/members/MemberForm.tsx
 - [X] T081 [US2] Test FE: `MemberForm` hiện lỗi `MEMBER_EMAIL_DUPLICATE` dưới ô email — FE/features/members/MemberForm.test.tsx
 - [X] T082 [US2] 🚦 Cổng Code + UT: chạy test thật, dán kết quả — specs/logs/journal.md
-- [ ] T083 [US2] 🚦 Cổng Review: phiên Reviewer riêng, `/review-entity member`, lặp tới APPROVE — specs/review/member.md
-- [ ] T084 [US2] 🚦 Cổng QA: ma trận 8 kịch bản US2 ↔ test, coverage — specs/ut/member.md, specs/ut/coverage/
-- [ ] T085 [US2] 🚦 Nghiệm thu: ghi nhật ký, commit — specs/logs/journal.md
+- [X] T083 [US2] 🚦 Cổng Review: phiên Reviewer riêng, `/review-entity member`, lặp tới APPROVE — specs/review/member.md
+- [X] T084 [US2] 🚦 Cổng QA: ma trận 8 kịch bản US2 ↔ test, coverage — specs/ut/member.md, specs/ut/coverage/
+- [X] T085 [US2] 🚦 Nghiệm thu: ghi nhật ký, commit — specs/logs/journal.md
 
 **Checkpoint**: mở `/members` thấy thành viên seed; tìm theo một phần email; thêm thành viên (ngày đăng ký là hôm nay); thử email trùng thì thấy `[MEMBER_EMAIL_DUPLICATE] …`; xoá thành viên mới thêm.
 
@@ -216,4 +216,4 @@ Phase 0 (flow) → Phase 1 (skeleton) → Phase 2 (foundation) → US1 → US2 �
 
 ## Progress
 
-- Done: 82 / 120 (Phase 0–3 xong; Phase 4: T068–T082 xong, chờ Review T083 ở phiên riêng)
+- Done: 85 / 120 (Phase 0–4 xong; tiếp theo Phase 5 — US3, bắt đầu bằng DD Phiếu mượn T086)

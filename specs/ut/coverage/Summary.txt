@@ -1,47 +1,55 @@
 Summary
-  Generated on: 2/12/2026 - 08:39:30
-  Coverage date: 2/12/2026 - 08:39:28
+  Generated on: 2/12/2026 - 10:07:32
+  Coverage date: 2/12/2026 - 10:07:30
   Parser: Cobertura
   Assemblies: 1
-  Classes: 25
-  Files: 21
-  Line coverage: 98.4%
-  Covered lines: 494
-  Uncovered lines: 8
-  Coverable lines: 502
-  Total lines: 738
-  Branch coverage: 89.5% (86 of 96)
-  Covered branches: 86
-  Total branches: 96
-  Method coverage: 98.3% (116 of 118)
-  Full method coverage: 94.9% (112 of 118)
-  Covered methods: 116
-  Fully covered methods: 112
-  Total methods: 118
+  Classes: 33
+  Files: 25
+  Line coverage: 96.5%
+  Covered lines: 946
+  Uncovered lines: 34
+  Coverable lines: 980
+  Total lines: 1050
+  Branch coverage: 86.8% (238 of 274)
+  Covered branches: 238
+  Total branches: 274
+  Method coverage: 98.9% (180 of 182)
+  Full method coverage: 92.3% (168 of 182)
+  Covered methods: 180
+  Fully covered methods: 168
+  Total methods: 182
 
-Library.Api                                                                                                                                     98.4%
-  Library.Api.Controllers.BooksController                                                                                                        100%
-  Library.Api.Controllers.HealthController                                                                                                       100%
-  Library.Api.Data.LibraryDbContext                                                                                                              100%
-  Library.Api.Data.SeedData                                                                                                                      100%
-  Library.Api.Domain.BaseEntity                                                                                                                  100%
-  Library.Api.Domain.Book                                                                                                                        100%
-  Library.Api.Domain.Loan                                                                                                                       71.4%
-  Library.Api.Domain.Member                                                                                                                      100%
-  Library.Api.Dtos.BookDto                                                                                                                       100%
-  Library.Api.Dtos.Common.ApiError                                                                                                               100%
-  Library.Api.Dtos.Common.ApiResponse<T>                                                                                                         100%
-  Library.Api.Dtos.Common.BaseDto                                                                                                                100%
-  Library.Api.Dtos.CreateBookRequest                                                                                                             100%
-  Library.Api.Dtos.NextCodeDto                                                                                                                   100%
-  Library.Api.Dtos.UpdateBookRequest                                                                                                             100%
-  Library.Api.Errors.BusinessException                                                                                                           100%
-  Library.Api.Errors.ErrorHandlingMiddleware                                                                                                     100%
-  Library.Api.Errors.ErrorMessages                                                                                                               100%
-  Library.Api.Repositories.BaseRepository<T>                                                                                                     100%
-  Library.Api.Repositories.BookRepository                                                                                                        100%
-  Library.Api.Services.BookService                                                                                                               100%
-  Library.Api.Services.CodeGenerator                                                                                                             100%
-  Program                                                                                                                                        100%
-  System.Text.RegularExpressions.Generated                                                                                                      94.3%
-  System.Text.RegularExpressions.Generated.<RegexGenerator_g>FFFA961C258B32A87842ED772C35032905C4DE13755926B0A0F236EE23791E16D__CodePattern_0   94.1%
+Library.Api                                                                                                                                      96.5%
+  Library.Api.Controllers.BooksController                                                                                                         100%
+  Library.Api.Controllers.HealthController                                                                                                        100%
+  Library.Api.Controllers.MembersController                                                                                                       100%
+  Library.Api.Data.LibraryDbContext                                                                                                               100%
+  Library.Api.Data.SeedData                                                                                                                       100%
+  Library.Api.Domain.BaseEntity                                                                                                                   100%
+  Library.Api.Domain.Book                                                                                                                         100%
+  Library.Api.Domain.Loan                                                                                                                        71.4%
+  Library.Api.Domain.Member                                                                                                                       100%
+  Library.Api.Dtos.BookDto                                                                                                                        100%
+  Library.Api.Dtos.Common.ApiError                                                                                                                100%
+  Library.Api.Dtos.Common.ApiResponse<T>                                                                                                          100%
+  Library.Api.Dtos.Common.BaseDto                                                                                                                 100%
+  Library.Api.Dtos.CreateBookRequest                                                                                                              100%
+  Library.Api.Dtos.CreateMemberRequest                                                                                                            100%
+  Library.Api.Dtos.MemberDto                                                                                                                      100%
+  Library.Api.Dtos.NextCodeDto                                                                                                                    100%
+  Library.Api.Dtos.UpdateBookRequest                                                                                                              100%
+  Library.Api.Dtos.UpdateMemberRequest                                                                                                            100%
+  Library.Api.Errors.BusinessException                                                                                                            100%
+  Library.Api.Errors.ErrorHandlingMiddleware                                                                                                      100%
+  Library.Api.Errors.ErrorMessages                                                                                                                100%
+  Library.Api.Repositories.BaseRepository<T>                                                                                                      100%
+  Library.Api.Repositories.BookRepository                                                                                                         100%
+  Library.Api.Repositories.MemberRepository                                                                                                       100%
+  Library.Api.Services.BookService                                                                                                                100%
+  Library.Api.Services.CodeGenerator                                                                                                              100%
+  Library.Api.Services.MemberService                                                                                                              100%
+  Program                                                                                                                                         100%
+  System.Text.RegularExpressions.Generated                                                                                                       92.3%
+  System.Text.RegularExpressions.Generated.<RegexGenerator_g>FFFA961C258B32A87842ED772C35032905C4DE13755926B0A0F236EE23791E16D__CodePattern_0    94.1%
+  System.Text.RegularExpressions.Generated.<RegexGenerator_g>FFFA961C258B32A87842ED772C35032905C4DE13755926B0A0F236EE23791E16D__CodePattern_1    94.1%
+  System.Text.RegularExpressions.Generated.<RegexGenerator_g>FFFA961C258B32A87842ED772C35032905C4DE13755926B0A0F236EE23791E16D__EmailPattern_2   90.3%

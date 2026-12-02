@@ -292,8 +292,9 @@ var assemblies = [
     "classes": [
       { "name": "Library.Api.Controllers.BooksController", "rp": "Library.Api_BooksController.html", "cl": 14, "ucl": 0, "cal": 14, "tl": 46, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "Library.Api.Controllers.HealthController", "rp": "Library.Api_HealthController.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 13, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "Library.Api.Controllers.MembersController", "rp": "Library.Api_MembersController.html", "cl": 13, "ucl": 0, "cal": 13, "tl": 41, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "Library.Api.Data.LibraryDbContext", "rp": "Library.Api_LibraryDbContext.html", "cl": 29, "ucl": 0, "cal": 29, "tl": 40, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "Library.Api.Data.SeedData", "rp": "Library.Api_SeedData.html", "cl": 25, "ucl": 0, "cal": 25, "tl": 37, "cb": 2, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "Library.Api.Data.SeedData", "rp": "Library.Api_SeedData.html", "cl": 50, "ucl": 0, "cal": 50, "tl": 71, "cb": 4, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "Library.Api.Domain.BaseEntity", "rp": "Library.Api_BaseEntity.html", "cl": 2, "ucl": 0, "cal": 2, "tl": 7, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "Library.Api.Domain.Book", "rp": "Library.Api_Book.html", "cl": 5, "ucl": 0, "cal": 5, "tl": 10, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "Library.Api.Domain.Loan", "rp": "Library.Api_Loan.html", "cl": 5, "ucl": 2, "cal": 7, "tl": 12, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
@@ -303,18 +304,25 @@ var assemblies = [
       { "name": "Library.Api.Dtos.Common.ApiResponse\u003CT\u003E", "rp": "Library.Api_ApiResponse_1.html", "cl": 5, "ucl": 0, "cal": 5, "tl": 12, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "Library.Api.Dtos.Common.BaseDto", "rp": "Library.Api_BaseDto.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 6, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "Library.Api.Dtos.CreateBookRequest", "rp": "Library.Api_CreateBookRequest.html", "cl": 5, "ucl": 0, "cal": 5, "tl": 38, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "Library.Api.Dtos.CreateMemberRequest", "rp": "Library.Api_CreateMemberRequest.html", "cl": 3, "ucl": 0, "cal": 3, "tl": 28, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "Library.Api.Dtos.MemberDto", "rp": "Library.Api_MemberDto.html", "cl": 4, "ucl": 0, "cal": 4, "tl": 28, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "Library.Api.Dtos.NextCodeDto", "rp": "Library.Api_NextCodeDto.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 38, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "Library.Api.Dtos.UpdateBookRequest", "rp": "Library.Api_UpdateBookRequest.html", "cl": 4, "ucl": 0, "cal": 4, "tl": 38, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "Library.Api.Dtos.UpdateMemberRequest", "rp": "Library.Api_UpdateMemberRequest.html", "cl": 2, "ucl": 0, "cal": 2, "tl": 28, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "Library.Api.Errors.BusinessException", "rp": "Library.Api_BusinessException.html", "cl": 3, "ucl": 0, "cal": 3, "tl": 10, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "Library.Api.Errors.ErrorHandlingMiddleware", "rp": "Library.Api_ErrorHandlingMiddleware.html", "cl": 68, "ucl": 0, "cal": 68, "tl": 85, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "Library.Api.Errors.ErrorMessages", "rp": "Library.Api_ErrorMessages.html", "cl": 43, "ucl": 0, "cal": 43, "tl": 55, "cb": 5, "tb": 6, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "Library.Api.Repositories.BaseRepository\u003CT\u003E", "rp": "Library.Api_BaseRepository_1.html", "cl": 11, "ucl": 0, "cal": 11, "tl": 33, "cb": 1, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "Library.Api.Repositories.BookRepository", "rp": "Library.Api_BookRepository.html", "cl": 27, "ucl": 0, "cal": 27, "tl": 50, "cb": 4, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "Library.Api.Repositories.BaseRepository\u003CT\u003E", "rp": "Library.Api_BaseRepository_1.html", "cl": 12, "ucl": 0, "cal": 12, "tl": 39, "cb": 1, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "Library.Api.Repositories.BookRepository", "rp": "Library.Api_BookRepository.html", "cl": 26, "ucl": 0, "cal": 26, "tl": 45, "cb": 4, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "Library.Api.Repositories.MemberRepository", "rp": "Library.Api_MemberRepository.html", "cl": 21, "ucl": 0, "cal": 21, "tl": 39, "cb": 2, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "Library.Api.Services.BookService", "rp": "Library.Api_BookService.html", "cl": 101, "ucl": 0, "cal": 101, "tl": 194, "cb": 22, "tb": 22, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "Library.Api.Services.CodeGenerator", "rp": "Library.Api_CodeGenerator.html", "cl": 10, "ucl": 0, "cal": 10, "tl": 28, "cb": 4, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "Program", "rp": "Library.Api_Program.html", "cl": 24, "ucl": 0, "cal": 24, "tl": 45, "cb": 1, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "System.Text.RegularExpressions.Generated", "rp": "Library.Api_Generated.html", "cl": 50, "ucl": 3, "cal": 53, "tl": 150, "cb": 24, "tb": 28, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EFFFA961C258B32A87842ED772C35032905C4DE13755926B0A0F236EE23791E16D__CodePattern_0", "rp": "Library.Api__RegexGenerator_g_FFFA961C258B32A87842755926B0A0F236EE23791E16D__CodePattern_0.html", "cl": 48, "ucl": 3, "cal": 51, "tl": 136, "cb": 23, "tb": 26, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "Library.Api.Services.MemberService", "rp": "Library.Api_MemberService.html", "cl": 98, "ucl": 0, "cal": 98, "tl": 234, "cb": 18, "tb": 18, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "Program", "rp": "Library.Api_Program.html", "cl": 26, "ucl": 0, "cal": 26, "tl": 47, "cb": 1, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "System.Text.RegularExpressions.Generated", "rp": "Library.Api_Generated.html", "cl": 192, "ucl": 16, "cal": 208, "tl": 479, "cb": 89, "tb": 106, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EFFFA961C258B32A87842ED772C35032905C4DE13755926B0A0F236EE23791E16D__CodePattern_0", "rp": "Library.Api__RegexGenerator_g_FFFA961C258B32A87842755926B0A0F236EE23791E16D__CodePattern_0.html", "cl": 48, "ucl": 3, "cal": 51, "tl": 179, "cb": 23, "tb": 26, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EFFFA961C258B32A87842ED772C35032905C4DE13755926B0A0F236EE23791E16D__CodePattern_1", "rp": "Library.Api__RegexGenerator_g_FFFA961C258B32A87842755926B0A0F236EE23791E16D__CodePattern_1.html", "cl": 48, "ucl": 3, "cal": 51, "tl": 281, "cb": 23, "tb": 26, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EFFFA961C258B32A87842ED772C35032905C4DE13755926B0A0F236EE23791E16D__EmailPattern_2", "rp": "Library.Api__RegexGenerator_g_FFFA961C258B32A8784255926B0A0F236EE23791E16D__EmailPattern_2.html", "cl": 94, "ucl": 10, "cal": 104, "tl": 465, "cb": 42, "tb": 52, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
     ]},
 ];
 
@@ -329,13 +337,37 @@ var riskHotspotMetrics = [
 
 var riskHotspots = [
   {
-    "assembly": "Library.Api", "class": "System.Text.RegularExpressions.Generated", "reportPath": "Library.Api_Generated.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 103,
+    "assembly": "Library.Api", "class": "System.Text.RegularExpressions.Generated", "reportPath": "Library.Api_Generated.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 350,
+    "metrics": [
+      { "value": 47, "exceeded": true },
+      { "value": 44, "exceeded": true },
+    ]},
+  {
+    "assembly": "Library.Api", "class": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EFFFA961C258B32A87842ED772C35032905C4DE13755926B0A0F236EE23791E16D__EmailPattern_2", "reportPath": "Library.Api__RegexGenerator_g_FFFA961C258B32A8784255926B0A0F236EE23791E16D__EmailPattern_2.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 350,
+    "metrics": [
+      { "value": 47, "exceeded": true },
+      { "value": 44, "exceeded": true },
+    ]},
+  {
+    "assembly": "Library.Api", "class": "System.Text.RegularExpressions.Generated", "reportPath": "Library.Api_Generated.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 146,
     "metrics": [
       { "value": 18, "exceeded": false },
       { "value": 18, "exceeded": true },
     ]},
   {
-    "assembly": "Library.Api", "class": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EFFFA961C258B32A87842ED772C35032905C4DE13755926B0A0F236EE23791E16D__CodePattern_0", "reportPath": "Library.Api__RegexGenerator_g_FFFA961C258B32A87842755926B0A0F236EE23791E16D__CodePattern_0.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 103,
+    "assembly": "Library.Api", "class": "System.Text.RegularExpressions.Generated", "reportPath": "Library.Api_Generated.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 248,
+    "metrics": [
+      { "value": 18, "exceeded": false },
+      { "value": 18, "exceeded": true },
+    ]},
+  {
+    "assembly": "Library.Api", "class": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EFFFA961C258B32A87842ED772C35032905C4DE13755926B0A0F236EE23791E16D__CodePattern_0", "reportPath": "Library.Api__RegexGenerator_g_FFFA961C258B32A87842755926B0A0F236EE23791E16D__CodePattern_0.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 146,
+    "metrics": [
+      { "value": 18, "exceeded": false },
+      { "value": 18, "exceeded": true },
+    ]},
+  {
+    "assembly": "Library.Api", "class": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EFFFA961C258B32A87842ED772C35032905C4DE13755926B0A0F236EE23791E16D__CodePattern_1", "reportPath": "Library.Api__RegexGenerator_g_FFFA961C258B32A87842755926B0A0F236EE23791E16D__CodePattern_1.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 248,
     "metrics": [
       { "value": 18, "exceeded": false },
       { "value": 18, "exceeded": true },
