@@ -1,0 +1,448 @@
+# Thư viện Sách Mini — Principles
+
+> Ứng dụng web giúp thủ thư một thư viện nhỏ quản lý sách, thành viên và phiếu mượn trả, được xây hoàn toàn bằng AI theo quy trình có cổng duyệt RD → BD → DD → Code → Review → UT.
+
+## Principles
+
+### 1. Tài liệu đi trước code
+MUST có RD và BD đã được người điều phối duyệt trước khi viết bất kỳ dòng code nào; MUST có DD của entity đã duyệt trước khi code entity đó. Khi gặp lỗi logic hoặc yêu cầu thay đổi, MUST sửa RD/BD/DD, duyệt và commit trước, rồi mới sửa code. MUST NOT sửa ngầm trong code. RD, BD, DD MUST là các tệp riêng trong `specs/`, không gộp; DD mỗi entity một tệp.
+*Why*: lịch sử commit cho thấy code có trước RD/BD thì tổng điểm bị giới hạn ở 50.
+
+### 2. Đúng phạm vi, không tự thêm
+MUST NOT làm các tính năng ngoài phạm vi (đăng nhập, phân quyền, tiền phạt, gia hạn, đặt trước sách), kể cả khi AI đề xuất. Chỗ nào đề bài chưa rõ thì MUST ghi vào danh sách câu hỏi mơ hồ của RD và hỏi người ra đề. MUST NOT để AI tự bịa câu trả lời.
+
+### 3. Lát cắt dọc theo entity
+Làm theo thứ tự **Sách → Thành viên → Phiếu mượn**. Mỗi entity MUST đi đủ DD → Code + UT → Review (APPROVE) → UT + coverage → nghiệm thu → commit rồi mới sang entity tiếp theo. Mỗi entity xong phải demo được độc lập.
+
+### 4. Code khớp thiết kế, sửa đúng chỗ
+Mọi vai (BA, Architect, Dev, Reviewer, QA) MUST đọc `specs/principles.md` trước khi làm. Code MUST khớp API, cấu trúc dữ liệu và bảng mã lỗi trong BD/DD. AI MUST NOT tự đoán. Mỗi task MUST chỉ sửa các file liên quan đến task đó; sửa ngoài phạm vi là lỗi review. Mọi lỗi nghiệp vụ MUST có mã lỗi và thông báo tiếng Việt lấy từ bảng mã lỗi trong BD.
+
+### 5. Test luật nghiệp vụ, kiểm chứng bằng chạy thật
+Mỗi luật BR-01..BR-04 và mỗi chức năng MUST có unit test, tên test chứa mã (ví dụ `BR01_rejects_fourth_loan`). Coverage backend MUST ≥ 80%. "Hôm nay" MUST thay được trong test (inject đồng hồ, không gọi giờ hệ thống trực tiếp trong logic). Câu "test đã pass" chỉ được công nhận khi đã chạy thật và có output hoặc báo cáo coverage làm bằng chứng.
+
+### 6. AI sai thì sửa flow
+Mỗi lần AI làm sai, mỗi cổng duyệt và mỗi thay đổi yêu cầu MUST được ghi vào nhật ký (ngày, kết quả, lý do). Lỗi của AI MUST dẫn tới sửa luật, vai, workflow hoặc skill (tài liệu trong `specs/`, cấu hình công cụ trong `.claude/`) để không lặp lại. Chỉ nhắc AI trong chat thì chưa đủ.
+
+## Constraints
+
+- Thời gian 03 ngày, làm cá nhân, công cụ AI duy nhất là Claude Code.
+- Không tự viết hay sửa tay code; mọi dòng code do AI viết. Nếu buộc phải sửa tay, MUST ghi nhật ký.
+- Sản phẩm gồm FE + BE, có `README.md` hướng dẫn cài, chạy app và chạy test.
+- Người dùng duy nhất là thủ thư, không đăng nhập. Dữ liệu hư cấu, có seed, trong đó có ít nhất 1 phiếu quá hạn.
+- Reviewer chạy ở phiên chat riêng với Dev, không được sửa code, và phải review trước QA.
+- Ít nhất 2 luật được công cụ ép buộc (permission/hook), có bằng chứng đã chặn.
+- Commit ít nhất cuối mỗi ngày, không squash. Giữ nguyên `.git` và export đầy đủ chat log khi nộp.
+
+## Definition of Done (every task)
+
+- [ ] Code builds and the app starts with the documented command
+- [ ] Tests for the touched logic pass (đã chạy thật, có output làm bằng chứng)
+- [ ] No secrets in the repo; config comes from env
+- [ ] `specs/` updated if behaviour or architecture changed
+- [ ] Chỉ sửa file thuộc phạm vi task; cổng duyệt tương ứng đã ghi vào nhật ký
+
+---
+**Version**: 1.1.0 | **Created**: 2026-12-01 | **Last amended**: 2026-12-01
+# DD — Phiếu mượn (Loan)
+
+**Status**: Approved
+**Created**: 2026-12-02 | **Based on**: specs/product.md (US3, US4, FR-017..FR-029, FR-031, FR-032, BR-01..BR-03, OQ-01, OQ-02), specs/architecture.md (§3.1, §4 Loan, §5.1, §5.2, §5.3, §6, §7 Seed), specs/dd/book.md, specs/dd/member.md (mẫu đã duyệt)
+**Tasks**: T088–T103 (Phase 5, US3), T105–T110 (Phase 6, US4) — specs/tasks.md
+
+> DD chỉ chốt những gì BD để ngỏ: luồng từng API, cách validate từng trường, **thứ tự kiểm tra luật**, tệp và test sẽ tạo. Luật của trường lấy từ architecture §4 (`Loan.*`), mã lỗi và thông báo lấy từ §5.3; không đặt thêm mã lỗi mới. Cách làm giống DD Sách / Thành viên ở mọi chỗ không ghi khác. DD viết một lần cho cả US3 (Phase 5) và US4 (Phase 6); phần chỉ làm ở Phase 6 được đánh dấu **[US4]**.
+
+## 1. Kiểu dữ liệu
+
+### 1.1 Domain (`API/Domain/Loan.cs`, T090)
+
+Thêm vào lớp `Loan` đã có (không thêm trường lưu CSDL):
+
+| Thành phần | Nội dung |
+|------------|----------|
+| `public const int LoanPeriodDays = 14;` | BR-02 / FR-019. Service tính `DueDate = LoanDate.AddDays(LoanPeriodDays)` |
+| `public LoanStatus StatusOn(DateOnly today)` | FR-027: `ReturnDate != null` → `Returned`; `today > DueDate` → `Overdue`; còn lại → `Borrowing`. `today` truyền vào, **không** đọc đồng hồ trong `Domain/` (§7, FR-032) |
+
+`LoanStatus` (`Borrowing`, `Overdue`, `Returned`) giữ nguyên.
+
+### 1.2 DTO (`API/Dtos/LoanDtos.cs`, T088)
+
+| Kiểu | Trường | Ghi chú |
+|------|--------|---------|
+| `LoanDto : BaseDto` | `Code`, `MemberCode`, `MemberName`, `BookCode`, `BookTitle`, `DateOnly LoanDate`, `DateOnly DueDate`, `DateOnly? ReturnDate`, `LoanStatus Status` | `Status` gắn `[JsonConverter(typeof(JsonStringEnumConverter))]` để ra JSON dạng chuỗi `Borrowing` \| `Overdue` \| `Returned` (§5.1). `ReturnDate` chưa trả → `null`. Tên thành viên/sách lấy từ bản ghi kể cả đã xoá mềm (FR-009, FR-016) |
+| `CreateLoanRequest` | `string? MemberCode`, `string? BookCode`, `DateOnly? LoanDate` | Mã nullable để service trả `VALIDATION_REQUIRED`. `LoanDate` bỏ trống/`null` = hôm nay (FR-017). Ngày sai dạng `yyyy-MM-dd` (vd. `"02/12/2026"`) → model binding → `400 INVALID_REQUEST` (giống `quantity` sai kiểu ở DD Sách) |
+| `ReturnLoanRequest` | `DateOnly? ReturnDate` | Bỏ trống/`null` = hôm nay (FR-024). Ngày sai dạng → `400 INVALID_REQUEST` |
+
+Không có DTO sửa/xoá phiếu (product.md §8).
+
+### 1.3 Repository (`ILoanRepository : IBaseRepository<Loan>`, T089 / T105)
+
+| Hàm | Trả về | Truy vấn |
+|-----|--------|----------|
+| `ListAsync()` (Phase 5) → `ListAsync(LoanStatus? status, DateOnly today)` **[US4]** | `IReadOnlyList<Loan>` (kèm `Member`, `Book`) | Mọi phiếu, `Include(Member)`, `Include(Book)` — **không** lọc `IsDeleted` của thành viên/sách (phiếu cũ vẫn hiện đủ tên). Sắp **mới nhất trước**: `LoanDate` giảm dần, rồi `Code` giảm dần. **[US4]** lọc trong SQL theo FR-027: `Returned` → `ReturnDate != null`; `Overdue` → `ReturnDate == null && DueDate < today`; `Borrowing` → `ReturnDate == null && DueDate >= today`; `status = null` → không lọc |
+| `CountActiveByMemberAsync(int memberId)` | `int` | `COUNT(Loan)` với `MemberId = memberId` và `ReturnDate is null` (BR-01) |
+| `HasOverdueAsync(int memberId, DateOnly today)` | `bool` | Có `Loan` với `MemberId = memberId`, `ReturnDate is null` và `DueDate < today` (BR-03). Phiếu đã trả (kể cả trả trễ) không tính |
+
+Kế thừa từ `BaseRepository<Loan>`: `GetByCodeAsync`, `CodeExistsAsync`, `GetMaxCodeAsync`, `AddAsync`, `Update`, `SaveChangesAsync`.
+
+**Nạp `Member`/`Book` khi đọc một phiếu**: `ReturnAsync` cần tên thành viên và tên sách để trả `LoanDto`, nhưng `BaseRepository.GetByCodeAsync` không `Include`. Không thêm hàm vào `ILoanRepository` (BD §3.1 đã chốt danh sách hàm). Thay vào đó, trong `BaseRepository` đổi thuộc tính `Active` thành `protected virtual`; `LoanRepository` ghi đè `Active => Set.Include(l => l.Member).Include(l => l.Book)` (Loan không xoá mềm nên không có điều kiện lọc). `GetByCodeAsync` và `ListAsync` của Loan đều đi qua `Active`. Sách và Thành viên không ghi đè nên hành vi không đổi (test Sách, Thành viên giữ nguyên và phải vẫn xanh).
+
+### 1.4 Service (`ILoanService`, không kế thừa `IBaseService` — BD §3.1)
+
+| Hàm | Phase |
+|-----|-------|
+| `ListAsync()` → `ListAsync(string? status)` **[US4]** | T092 / T105 |
+| `CreateAsync(CreateLoanRequest request)` → `LoanDto` | T091 |
+| `ReturnAsync(string code, ReturnLoanRequest? request)` → `LoanDto` | T092 |
+
+`LoanService` phụ thuộc `ILoanRepository`, `IMemberRepository`, `IBookRepository`, `CodeGenerator`, `TimeProvider`. Mọi hàm lấy "hôm nay" một lần đầu hàm:
+
+```csharp
+var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
+```
+
+Không gọi `DateTime.Now`/`DateTime.Today` (architecture §7). Hằng `MaxActiveLoans = 3` (BR-01) đặt trong `LoanService`.
+
+`ToDto(loan, today)` ánh xạ `Loan` → `LoanDto` với `MemberCode/MemberName = loan.Member.Code/FullName`, `BookCode/BookTitle = loan.Book.Code/Title`, `Status = loan.StatusOn(today)`.
+
+## 2. Validate từng trường
+
+| Trường | `field` (JSON) | Nhãn trong thông báo | Kiểm tra | Mã lỗi |
+|--------|----------------|----------------------|----------|--------|
+| MemberCode | `memberCode` | thành viên | cắt khoảng trắng; `null`/rỗng | `VALIDATION_REQUIRED` ("Vui lòng nhập thành viên.") |
+| BookCode | `bookCode` | sách | cắt khoảng trắng; `null`/rỗng | `VALIDATION_REQUIRED` ("Vui lòng nhập sách.") |
+| LoanDate | `loanDate` | — | `null` → `today`; `> today` | `LOAN_DATE_IN_FUTURE` |
+| ReturnDate | `returnDate` | — | `null` → `today`; `< LoanDate`; `> today` | `RETURN_DATE_BEFORE_LOAN_DATE`, `RETURN_DATE_IN_FUTURE` |
+
+- Mã thành viên/sách **không** kiểm tra định dạng (`^M\d{4}$`, `^B\d{4}$`): mã sai dạng chắc chắn không tồn tại nên trả `MEMBER_NOT_FOUND` / `BOOK_NOT_FOUND` (BD §5.1 không liệt kê `*_CODE_INVALID` cho `POST /api/loans`). So khớp mã phân biệt hoa thường như DD Sách (`m0001` → không tìm thấy).
+- Ngày mượn trong quá khứ luôn hợp lệ, kể cả khi hạn trả đã qua (phiếu là Quá hạn ngay khi tạo — OQ-02 giả định "được phép"). Không so ngày mượn với ngày đăng ký của thành viên (OQ-01 giả định "không kiểm tra").
+- `ApiError.field` là tên trường JSON (`memberCode`, `bookCode`, `loanDate`, `returnDate`).
+
+## 3. Luồng từng API và thứ tự kiểm tra luật
+
+Một yêu cầu vi phạm nhiều luật chỉ trả **lỗi đầu tiên** (BD §5.1). Controller (`LoansController`, route `api/loans`) chỉ gọi service và bọc kết quả bằng `ApiResponse<T>.Ok(...)`.
+
+### 3.1 `GET /api/loans` (FR-026; **[US4]** FR-027, FR-028)
+
+1. Phase 5: `LoanService.ListAsync()` → `ILoanRepository.ListAsync()`; controller không đọc query `status`.
+2. **[US4]** `ListAsync(string? status)`: `status` `null`/rỗng → không lọc. Khác rỗng: phải đúng một trong `Borrowing`, `Overdue`, `Returned` (**phân biệt hoa thường**, không nhận số như `"1"`) → sai thì `400 INVALID_REQUEST`. Hợp lệ → `ILoanRepository.ListAsync(parsed, today)`.
+3. Ánh xạ `ToDto(loan, today)` → `200 ApiResponse<LoanDto[]>`, mới nhất trước. Không có phiếu → mảng rỗng.
+
+Mỗi phiếu thuộc đúng một trạng thái vì ba điều kiện lọc ở §1.3 loại trừ nhau và phủ hết (US4-4).
+
+### 3.2 `POST /api/loans` (FR-017..FR-023, BR-01..BR-03)
+
+**Thứ tự kiểm tra luật khi lập phiếu** (chốt theo edge case của product.md §3):
+
+| Bước | Kiểm tra | Lỗi | `field` |
+|------|----------|-----|---------|
+| 1 | `memberCode` rỗng (§2) | `400 VALIDATION_REQUIRED` | `memberCode` |
+| 2 | `bookCode` rỗng (§2) | `400 VALIDATION_REQUIRED` | `bookCode` |
+| 3 | `IMemberRepository.GetByCodeAsync(memberCode)` — bỏ qua đã xoá | `404 MEMBER_NOT_FOUND` | `memberCode` |
+| 4 | `IBookRepository.GetByCodeAsync(bookCode)` — bỏ qua đã xoá | `404 BOOK_NOT_FOUND` | `bookCode` |
+| 5 | `loanDate = request.LoanDate ?? today`; `loanDate > today` (FR-018) | `400 LOAN_DATE_IN_FUTURE` | `loanDate` |
+| 6 | `ILoanRepository.HasOverdueAsync(member.Id, today)` (BR-03, FR-021) | `409 LOAN_MEMBER_HAS_OVERDUE` | `null` |
+| 7 | `ILoanRepository.CountActiveByMemberAsync(member.Id) >= 3` (BR-01, FR-020) | `409 LOAN_LIMIT_REACHED` | `null` |
+| 8 | `book.Quantity − IBookRepository.CountActiveLoansAsync(book.Id) <= 0` (FR-022) | `409 LOAN_BOOK_UNAVAILABLE` (`{title}` = tên sách) | `bookCode` |
+| 9 | `code = CodeGenerator.NextAsync(loanRepository, 'L', "phiếu mượn")` (vượt `L9999` → `409 CODE_EXHAUSTED`) | — | — |
+| 10 | Tạo `Loan { Code, MemberId, BookId, LoanDate = loanDate, DueDate = loanDate + 14 (BR-02, FR-019), ReturnDate = null }` → `AddAsync` → `SaveChangesAsync` | — | — |
+| 11 | `201 ApiResponse<LoanDto>` (`Member`, `Book` đã có vì vừa nạp ở bước 3–4) | — | — |
+
+Lý do thứ tự:
+- **Đầu vào → tồn tại → ngày → luật cần đọc phiếu**, theo thứ tự ô trên form (thành viên, sách, ngày mượn), giống nguyên tắc DD Sách / Thành viên.
+- **BR-03 trước BR-01**: thành viên vừa có phiếu quá hạn vừa đủ 3 phiếu thì báo quá hạn, vì đó là việc thủ thư cần xử lý trước (trả sách quá hạn); trả xong cuốn quá hạn thì cũng hết vướng BR-01.
+- **Luật của thành viên trước luật của sách (FR-022)**: thành viên không được mượn thì không cần biết sách còn hay hết.
+- BR-03 dùng `today`, không dùng `loanDate`: "đang có phiếu quá hạn" là trạng thái ở hiện tại.
+
+FR-023: không có luật nào chặn mượn thêm cuốn của cùng sách — chỉ BR-01, BR-03, FR-022 áp dụng.
+
+Ghi chú (giống Review Sách #4): hai yêu cầu lập phiếu đến cùng lúc có thể cùng vượt BR-01/FR-022 hoặc vấp index unique của `Code` (→ `500`). Chấp nhận vì chỉ có một thủ thư (product.md §8).
+
+### 3.3 `POST /api/loans/{code}/return` (FR-024, FR-025)
+
+Controller nhận body bằng `[FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ReturnLoanRequest? request` để gọi **không có body** cũng được (= trả hôm nay).
+
+| Bước | Kiểm tra | Lỗi | `field` |
+|------|----------|-----|---------|
+| 1 | `ILoanRepository.GetByCodeAsync(code)` | `404 LOAN_NOT_FOUND` | `null` |
+| 2 | `loan.ReturnDate != null` (FR-025) | `409 LOAN_ALREADY_RETURNED` | `null` |
+| 3 | `returnDate = request?.ReturnDate ?? today`; `returnDate < loan.LoanDate` | `400 RETURN_DATE_BEFORE_LOAN_DATE` | `returnDate` |
+| 4 | `returnDate > today` | `400 RETURN_DATE_IN_FUTURE` | `returnDate` |
+| 5 | `loan.ReturnDate = returnDate` → `Update` → `SaveChangesAsync` | — | — |
+| 6 | `200 ApiResponse<LoanDto>` với `Status = Returned` | — | — |
+
+Phiếu đã trả thì báo `LOAN_ALREADY_RETURNED` trước khi xét ngày trả: phiếu không còn nhận thao tác trả nữa, ngày gửi lên không còn ý nghĩa. Bước 3 và 4 không thể cùng sai (`LoanDate ≤ today` luôn đúng nhờ FR-018). Trả đúng hạn, trễ hạn hay đúng ngày mượn đều thành Đã trả, không có phạt (product.md §3 Edge cases).
+
+Sau khi trả, số còn lại của sách và số sách chưa trả của thành viên tự đúng vì cả hai được **tính** từ `ReturnDate is null` (architecture §4), không có cột lưu cần cập nhật (SC-002).
+
+## 4. Đăng ký và seed
+
+- `Program.cs` (T093): `AddScoped<ILoanRepository, LoanRepository>()`, `AddScoped<ILoanService, LoanService>()`.
+- `Data/SeedData.cs` (T098): thêm `SeedLoans(context, today)` gọi sau `SeedMembers`, **kiểm tra riêng**: chỉ chạy khi bảng `Loans` chưa có dòng nào — DB dev đã có sách và thành viên từ Phase 3–4 vẫn nhận được phiếu mà không cần `docker compose down -v`. Nếu thiếu (không có hoặc đã xoá) bất kỳ sách `B0001`–`B0009` hay thành viên `M0001`–`M0004` nào dùng dưới đây thì **bỏ qua** cả phần seed phiếu (không seed nửa vời).
+- Sách và thành viên đã xoá mềm tạo ngay trong `SeedLoans` (vì bảng `Books`/`Members` đã có dữ liệu thì `SeedBooks`/`SeedMembers` không chạy), mã lấy bằng `CodeGenerator.Next(prefix, maxCode, kind)` trên mã lớn nhất hiện có — DB mới sẽ là `B0011` và `M0007`:
+  - Sách: "Truyện Kiều" — Nguyễn Du — "Văn học Việt Nam" — số lượng 2 — `IsDeleted = true`.
+  - Thành viên: "Đỗ Quang Huy" — `huy.do@example.com` — đăng ký `today − 150` — `IsDeleted = true`.
+- Phiếu (ngày tính lùi từ `today` = T; hạn trả = ngày mượn + 14; mã sinh theo thứ tự ngày mượn tăng dần, DB mới là `L0001`–`L0010`):
+
+| Mã | Thành viên | Sách | Ngày mượn | Hạn trả | Ngày trả | Trạng thái lúc seed | Để demo |
+|----|-----------|------|-----------|---------|----------|---------------------|---------|
+| L0001 | Đỗ Quang Huy (đã xoá) | B0006 | T−60 | T−46 | T−50 | Returned | FR-016 |
+| L0002 | M0004 | Truyện Kiều (đã xoá) | T−55 | T−41 | T−45 | Returned | FR-009 |
+| L0003 | M0003 | B0002 | T−40 | T−26 | T−30 | Returned | — |
+| L0004 | M0004 | B0004 | T−35 | T−21 | T−18 | Returned (trả trễ) | FR-027 trả trễ vẫn là Đã trả; không chặn BR-03 |
+| L0005 | M0003 | B0007 | T−25 | T−11 | T−11 | Returned (đúng hạn) | — |
+| L0006 | M0002 | B0003 | T−20 | T−6 | — | **Overdue** | FR-031, BR-03 (M0002) |
+| L0007 | M0001 | B0001 | T−10 | T+4 | — | Borrowing | BR-01 (M0001) |
+| L0008 | M0001 | B0005 | T−5 | T+9 | — | Borrowing | BR-01 (M0001) |
+| L0009 | M0003 | B0008 | T−3 | T+11 | — | Borrowing | — |
+| L0010 | M0001 | B0009 | T−2 | T+12 | — | Borrowing | BR-01; B0009 (số lượng 1) còn **0** → FR-022 |
+
+  Kết quả lúc seed: M0001 có 3 phiếu chưa trả và **không** quá hạn (nên lập phiếu thứ 4 ra đúng `LOAN_LIMIT_REACHED`, không bị BR-03 che); M0002 có 1 phiếu quá hạn; M0005, M0006 chưa có phiếu (dùng cho Checkpoint "thành viên chưa có phiếu"). Số còn lại: B0001 4, B0003 1, B0005 3, B0008 1, B0009 0.
+
+  Dữ liệu tính theo ngày seed: sau vài ngày trạng thái sẽ trôi (vd. sau 4 ngày L0007 thành Quá hạn). Muốn làm mới thì `docker compose down -v` (ghi vào README ở T115).
+
+## 5. Frontend (`FE/features/loans/`)
+
+| Tệp | Nội dung |
+|-----|----------|
+| `loansApi.ts` (T099) | `baseApi.injectEndpoints`: `getLoans()` (GET `/loans`, `providesTags: ['Loans']`); **[US4]** `getLoans({ status })` thêm tham số `status` (bỏ khi "Tất cả"). `createLoan({ memberCode, bookCode, loanDate? })` (POST), `returnLoan({ code, returnDate? })` (POST `/loans/{code}/return`) — cả hai `invalidatesTags: ['Loans', 'Books', 'Members']` để số còn lại và số sách chưa trả làm mới (§6 BD). Xuất thêm `todayIso()`: ngày hiện tại theo giờ máy, dạng `yyyy-MM-dd`, chỉ để **điền sẵn** ô ngày |
+| `LoanListPage.tsx` (T100) | Tiêu đề "Phiếu mượn" (Header, không có ô tìm). Thanh công cụ: nút "+ Lập phiếu". Bảng: Mã phiếu, Thành viên (họ tên, mã chữ phụ), Sách (tên, mã chữ phụ), Ngày mượn, Hạn trả, Ngày trả (`—` khi chưa trả), cột nút: viền "Trả sách" chỉ trên phiếu chưa trả (`returnDate === null`). `Pagination` 10 dòng/trang. Loading: `MESSAGES.loading`; rỗng: `EmptyState` `MESSAGES.emptyLoans`; lỗi tải: `ErrorBanner`. Phase 5 **chưa** có cột trạng thái — phiếu đã trả nhận ra bằng ô Ngày trả có giá trị và không còn nút "Trả sách". **[US4]** (T109) thêm hàng `Tabs` Tất cả / Đang mượn / Quá hạn / Đã trả (về trang 1 khi đổi tab), cột Trạng thái (`StatusBadge`), dòng `Overdue` thêm lớp `table__row--overdue` (nền đỏ nhạt, FR-029) |
+| `LoanForm.tsx` (T101) | `Modal` "Lập phiếu", form 2 cột: **Thành viên** — `<select>` từ `useGetMembersQuery({})` (chỉ thành viên chưa xoá), mục "M0001 — Nguyễn Văn An", mục đầu trống "— Chọn thành viên —"; **Sách** — `<select>` từ `useGetBooksQuery({})` (chỉ sách chưa xoá), mục "B0001 — Dế Mèn phiêu lưu ký (còn 4)", sách còn 0 vẫn hiện (FE không tự kiểm tra luật, BD §1; backend trả `LOAN_BOOK_UNAVAILABLE`); **Ngày mượn** — `<input type="date">` điền sẵn `todayIso()`. Gửi: nếu thủ thư **không đổi** ô ngày thì **không gửi** `loanDate` để backend dùng "hôm nay" của nó (một nguồn duy nhất, FR-032); đổi rồi thì gửi giá trị đã chọn. Lỗi có `field` (`memberCode`, `bookCode`, `loanDate`) → dưới ô đó qua `FormField`; lỗi không có `field` (`LOAN_LIMIT_REACHED`, `LOAN_MEMBER_HAS_OVERDUE`) → `ErrorBanner` đầu dialog. Thành công → đóng dialog |
+| `ReturnDialog.tsx` (T102) | `Modal` "Trả sách": dòng thông tin phiếu (mã, thành viên, sách, ngày mượn, hạn trả); **Ngày trả** — `<input type="date">` điền sẵn `todayIso()`, không đổi thì không gửi `returnDate` (như trên). Lỗi `field = returnDate` → dưới ô; lỗi khác (`LOAN_ALREADY_RETURNED`, `LOAN_NOT_FOUND`) → `ErrorBanner` đầu dialog. Thành công → đóng dialog |
+
+Tệp dùng chung (chỉ thêm, không đổi hành vi đã có):
+- `FE/App.tsx`: gắn `LoanListPage` vào route `/loans` (thay `element={null}`).
+- `FE/constants/messages.ts`: thêm `addLoan: '+ Lập phiếu'`, `returnLoan: 'Trả sách'`.
+- **[US4]** `FE/components/Tabs.tsx`, `FE/components/StatusBadge.tsx`, `FE/constants/loanStatus.ts` (nhãn "Đang mượn" / "Quá hạn" / "Đã trả" và lớp CSS từng trạng thái, BD §5.2), `FE/styles.css` (lớp tab, badge, dòng quá hạn dùng biến §5.2) — T108.
+
+Form đặt `noValidate`; FE không tự kiểm tra luật nghiệp vụ (BD §1).
+
+## 6. Tệp sẽ tạo / sửa
+
+| Task | Tệp |
+|------|-----|
+| T088 | `API/Dtos/LoanDtos.cs` |
+| T089 | `API/Repositories/Interfaces/ILoanRepository.cs`, `API/Repositories/LoanRepository.cs`; dùng chung: `API/Repositories/BaseRepository.cs` (`Active` thành `protected virtual`) — §1.3 |
+| T090 | `API/Domain/Loan.cs` |
+| T091–T092 | `API/Services/Interfaces/ILoanService.cs`, `API/Services/LoanService.cs` |
+| T093 | `API/Controllers/LoansController.cs`, `API/Program.cs` (DI) |
+| T094–T096 | `TEST/Loans/LoanServiceTests.cs` |
+| T097 | `TEST/Api/ApiTests.cs` |
+| T098 | `API/Data/SeedData.cs` |
+| T099–T102 | `FE/features/loans/loansApi.ts`, `LoanListPage.tsx`, `LoanForm.tsx`, `ReturnDialog.tsx`; dùng chung: `FE/App.tsx`, `FE/constants/messages.ts` — §5 |
+| T103 | `FE/features/loans/LoanForm.test.tsx` |
+| T105 **[US4]** | `API/Repositories/Interfaces/ILoanRepository.cs`, `API/Repositories/LoanRepository.cs`, `API/Services/Interfaces/ILoanService.cs`, `API/Services/LoanService.cs`, `API/Controllers/LoansController.cs` |
+| T106 **[US4]** | `TEST/Loans/LoanStatusTests.cs` |
+| T107 **[US4]** | `TEST/Loans/LoanServiceTests.cs` |
+| T108 **[US4]** | `FE/components/Tabs.tsx`, `FE/components/StatusBadge.tsx`, `FE/constants/loanStatus.ts`, `FE/styles.css` |
+| T109 **[US4]** | `FE/features/loans/LoanListPage.tsx`, `FE/features/loans/loansApi.ts` |
+| T110 **[US4]** | `FE/features/loans/LoanListPage.test.tsx` |
+
+## 7. Test sẽ có
+
+Test service dựng `LoanService` với `LoanRepository`, `MemberRepository`, `BookRepository` thật trên `TestDb`, `CodeGenerator` thật và `FakeClock.At(today)` (mặc định `today = 2026-12-01`). Sách/thành viên chuẩn bị bằng `LibraryDbContext`; phiếu "có sẵn" (quá hạn, đã trả) chèn thẳng bằng context để đặt được ngày tuỳ ý.
+
+**`TEST/Loans/LoanServiceTests.cs`** — lập phiếu (T094)
+
+| Test | Kiểm tra | AC |
+|------|----------|----|
+| `FR017_creates_loan_and_updates_counts` | Lập phiếu ngày 2026-12-01 → DTO đủ trường, `Status = Borrowing`, mã `L0001`; `available` của sách giảm 1, `activeLoanCount` của thành viên tăng 1 (đọc lại qua `BookService`/`MemberService` hoặc repository) | US3-1 |
+| `BR02_due_date_is_loan_date_plus_14` | Ngày mượn 2026-12-01 → hạn trả 2026-12-15; ngày mượn lùi 2026-11-20 → 2026-12-04 | US3-1 |
+| `FR017_default_loan_date_is_today` | `LoanDate = null` → `LoanDate = today` | US3-2 |
+| `FR017_generates_next_loan_code` | Đã có `L0007` → phiếu mới `L0008` | — |
+| `FR017_rejects_missing_member_or_book` | `memberCode`/`bookCode` `null`, rỗng, chỉ khoảng trắng → `VALIDATION_REQUIRED` đúng `field` | — |
+| `FR017_rejects_unknown_or_deleted_member` | Mã không có / thành viên đã xoá → `MEMBER_NOT_FOUND`, `field = memberCode` | — |
+| `FR017_rejects_unknown_or_deleted_book` | Mã không có / sách đã xoá → `BOOK_NOT_FOUND`, `field = bookCode` | — |
+| `FR018_rejects_future_loan_date` | `today + 1` → `LOAN_DATE_IN_FUTURE`, `field = loanDate`; không tạo phiếu | US3-3 |
+| `FR018_allows_past_loan_date_even_if_already_overdue` | Ngày mượn `today − 30` → tạo được, `Status = Overdue` (OQ-02) | — |
+| `BR01_rejects_fourth_loan` | Thành viên có 3 phiếu chưa trả (không quá hạn) → `LOAN_LIMIT_REACHED`; không tạo phiếu | US3-4 |
+| `BR01_returned_loans_do_not_count` | 3 phiếu, 1 đã trả → lập được phiếu mới | — |
+| `BR03_rejects_when_member_has_overdue` | Thành viên có 1 phiếu chưa trả hạn `today − 1` → `LOAN_MEMBER_HAS_OVERDUE` | US3-5 |
+| `BR03_due_today_or_returned_late_does_not_block` | Phiếu chưa trả hạn đúng `today`, và phiếu đã trả trễ → vẫn lập được | — |
+| `FR022_rejects_when_no_copy_left` | Sách số lượng 1 đang có 1 phiếu chưa trả → `LOAN_BOOK_UNAVAILABLE`, thông báo có tên sách, `field = bookCode` | US3-6 |
+| `FR023_allows_second_copy_of_same_book` | Thành viên đang mượn 1 cuốn sách X (số lượng 2) → lập thêm phiếu sách X được; `available` = 0 | US3-7 |
+
+Thứ tự kiểm tra (T095) — mỗi test dựng dữ liệu vi phạm **đồng thời** hai luật kề nhau trong §3.2 và chỉ chờ lỗi của luật đứng trước:
+
+| Test | Vi phạm cùng lúc | Lỗi mong đợi |
+|------|------------------|--------------|
+| `FR017_required_member_checked_before_book` | thiếu `memberCode` + thiếu `bookCode` | `VALIDATION_REQUIRED` `field = memberCode` |
+| `FR017_required_fields_checked_before_existence` | thiếu `bookCode` + thành viên không tồn tại | `VALIDATION_REQUIRED` `field = bookCode` |
+| `FR017_member_not_found_checked_before_book_not_found` | thành viên không tồn tại + sách không tồn tại | `MEMBER_NOT_FOUND` |
+| `FR017_book_not_found_checked_before_FR018` | sách không tồn tại + ngày mượn tương lai | `BOOK_NOT_FOUND` |
+| `FR018_checked_before_BR03` | ngày mượn tương lai + thành viên có phiếu quá hạn | `LOAN_DATE_IN_FUTURE` |
+| `BR03_checked_before_BR01` | thành viên có 3 phiếu chưa trả, 1 trong số đó quá hạn | `LOAN_MEMBER_HAS_OVERDUE` |
+| `BR01_checked_before_FR022` | thành viên đủ 3 phiếu + sách còn 0 | `LOAN_LIMIT_REACHED` |
+
+Trả sách (T096)
+
+| Test | Kiểm tra | AC |
+|------|----------|----|
+| `FR024_return_defaults_to_today_and_restores_counts` | Không gửi `ReturnDate` → `ReturnDate = today`, `Status = Returned`; `available` tăng 1, `activeLoanCount` giảm 1 | US3-8 |
+| `FR024_accepts_return_on_loan_date_or_after_due_date` | Trả đúng ngày mượn → được; phiếu quá hạn trả hôm nay → `Returned` | Edge cases |
+| `FR024_rejects_return_date_before_loan_date` | `LoanDate − 1` → `RETURN_DATE_BEFORE_LOAN_DATE`, `field = returnDate`; phiếu vẫn chưa trả | US3-9 |
+| `FR024_rejects_return_date_in_future` | `today + 1` → `RETURN_DATE_IN_FUTURE`, `field = returnDate` | US3-9 |
+| `FR024_return_unknown_loan_not_found` | Mã không có → `LOAN_NOT_FOUND` | — |
+| `FR025_rejects_return_twice` | Trả lần hai (kèm ngày trả sai) → `LOAN_ALREADY_RETURNED` (bước 2 đứng trước ngày trả) | US3-10 |
+
+Danh sách (T092, Phase 5)
+
+| Test | Kiểm tra | AC |
+|------|----------|----|
+| `FR026_lists_all_loans_newest_first_with_names` | Đủ trường; sắp `LoanDate` giảm dần; phiếu của sách và thành viên đã xoá vẫn có `bookTitle`, `memberName` (FR-009, FR-016) | US4-1 |
+
+**[US4]** `TEST/Loans/LoanStatusTests.cs` (T106, test thuần `Loan.StatusOn`, không cần CSDL)
+
+| Test | Kiểm tra | AC |
+|------|----------|----|
+| `FR027_overdue_when_today_after_due_date` | Hạn 2026-12-15, hôm nay 2026-12-16 → `Overdue` | US4-2 |
+| `FR027_borrowing_on_due_date` | Hạn 2026-12-15, hôm nay 2026-12-15 (và trước đó) → `Borrowing` | US4-3 |
+| `FR027_returned_late_is_returned` | Có `ReturnDate` sau hạn → `Returned` | — |
+
+**[US4]** thêm vào `LoanServiceTests.cs` (T107)
+
+| Test | Kiểm tra | AC |
+|------|----------|----|
+| `FR028_filters_by_status` | Dữ liệu đủ 3 trạng thái: lọc từng `status` chỉ ra đúng phiếu đó; tổng 3 lần lọc = danh sách không lọc (mỗi phiếu đúng một trạng thái) | US4-4 |
+| `FR028_rejects_unknown_status` | `status = "Late"`, `"borrowing"`, `"1"` → `INVALID_REQUEST` | — |
+| `FR031_seed_has_overdue_loan` | Chạy `SeedData.Seed` trên `TestDb` trống với `FakeClock` → có ≥ 1 phiếu `Overdue`, có đủ 3 trạng thái, M0001 có 3 phiếu chưa trả, B0009 còn 0, có phiếu đã trả của sách và thành viên đã xoá | US4-5 |
+
+**`TEST/Api/ApiTests.cs`** (T097; tự tạo sách `B095x` và thành viên `M095x` qua API để không phụ thuộc seed)
+
+| Test | Kiểm tra |
+|------|----------|
+| `Loans_post_returns_201_with_due_date_and_string_status` | `201`, `data.dueDate = loanDate + 14`, `data.status = "Borrowing"` (chuỗi), `data.returnDate = null` |
+| `Loans_post_unknown_member_returns_404_with_field` | `404`, `error.code = MEMBER_NOT_FOUND`, `error.field = memberCode` |
+| `Loans_post_future_date_returns_400_with_field` | `400`, `error.code = LOAN_DATE_IN_FUTURE`, `error.field = loanDate` |
+| `Loans_post_fourth_loan_returns_409_limit_reached` | `409`, `error.code = LOAN_LIMIT_REACHED`, `error.field = null` |
+| `Loans_post_invalid_date_returns_400_invalid_request` | `loanDate = "02/12/2026"` → `400 INVALID_REQUEST` |
+| `Loans_return_without_body_returns_200_then_409` | `POST /return` không body → `200`, `status = "Returned"`; lần hai → `409 LOAN_ALREADY_RETURNED` |
+| `Loans_return_unknown_returns_404` | `404 LOAN_NOT_FOUND` |
+| `Loans_get_returns_200_list` | `GET /api/loans` → mảng có phiếu vừa tạo |
+
+**`FE/features/loans/LoanForm.test.tsx`** (T103, mock `fetch`)
+
+| Test | Kiểm tra |
+|------|----------|
+| hiện lỗi giới hạn mượn trong dialog | Chọn thành viên + sách, `POST /api/loans` trả `409` với `error = { code: LOAN_LIMIT_REACHED, field: null, … }` → `ErrorBanner` hiện `[LOAN_LIMIT_REACHED] Thành viên đã mượn đủ 3 cuốn…`, dialog không đóng |
+
+**[US4]** `FE/features/loans/LoanListPage.test.tsx` (T110): dòng `Overdue` có lớp `table__row--overdue`; bấm tab "Quá hạn" gọi `GET /api/loans?status=Overdue`.
+
+## 8. Ngoài phạm vi của DD này
+
+- Sửa, xoá phiếu; gia hạn; tiền phạt; đặt trước sách (product.md §7).
+- Tìm kiếm trong danh sách phiếu (BD §5.2: ô tìm ẩn trên `/loans`).
+- Kiểm tra ngày mượn so với ngày đăng ký (OQ-01), chặn lập phiếu lùi ngày đã quá hạn (OQ-02): chạy theo giả định tạm; nếu người ra đề trả lời khác thì đi qua `/change-request`.
+- Review, QA, nghiệm thu entity Phiếu mượn: cuối Phase 6 (T112–T114).
+# Review — loan
+
+**Vòng**: 1 (tạm, phạm vi Phase 5 / US3) | **Ngày**: 2026-12-02 | **Kết luận**: APPROVE cho phạm vi US3 — **chưa phải cổng T112**
+
+> DD §8 và `tasks.md` T112 đặt cổng Review Phiếu mượn ở **cuối Phase 6** (US3 + US4). Lúc review, Phase 5 đã xong (T088–T104 `[X]`), còn Phase 6 (T105–T111) chưa làm. Vòng này chỉ review phần US3 đang có, để phát hiện lỗi sớm. Khi xong Phase 6 phải chạy lại `/review-entity loan` (Vòng 2) cho phần US4 và kết luận cổng T112.
+
+## Phạm vi
+
+- Phiên Reviewer riêng (`.claude/settings.reviewer.json`). Kiểm tra phiên: Write `library-management-be/.probe` → `File is in a directory that is denied by your permission settings.`, không tạo được tệp, nên cấu hình đúng.
+- DD duyệt và commit trước code: `0ca9d5c` → `d862589` (docs: approve loan DD). Code Phase 5 **chưa commit**, nên tôi review trên working tree (`git status`, `git diff` so với `d862589`).
+- Căn cứ: `specs/principles.md`, `specs/dd/loan.md` (Approved), `specs/architecture.md` §3.1, §4 Loan, §5.1, §5.3, §6, §7; `specs/product.md` FR-017..FR-026, FR-032, BR-01..BR-03, OQ-01, OQ-02.
+- Tệp thay đổi **khớp** DD §6 cho T088–T103 (cùng `specs/tasks.md`; `specs/logs/journal.md` do người điều phối sửa):
+  - Sửa: `Data/SeedData.cs`, `Domain/Loan.cs`, `Program.cs`, `Repositories/BaseRepository.cs`, `tests/.../Api/ApiTests.cs`, `FE/App.tsx`, `FE/constants/messages.ts`.
+  - Mới: `Controllers/LoansController.cs`, `Dtos/LoanDtos.cs`, `Repositories/Interfaces/ILoanRepository.cs`, `Repositories/LoanRepository.cs`, `Services/Interfaces/ILoanService.cs`, `Services/LoanService.cs`, `tests/.../Loans/LoanServiceTests.cs`, `FE/features/loans/` (`loansApi.ts`, `LoanListPage.tsx`, `LoanForm.tsx`, `ReturnDialog.tsx`, `LoanForm.test.tsx`).
+- Đã đọc thêm: `FE/api/baseApi.ts` (`tagTypes` đã có `Loans`), `FE/api/types.ts` (`LoanDto`, `LoanStatus` đã có từ Phase 2), `tests/.../TestSupport/FakeClock.cs`.
+
+## Lệnh đã chạy
+
+| Lệnh | Kết quả |
+|------|---------|
+| `dotnet test /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:Threshold=80 /p:ThresholdType=line /p:CoverletOutput=<scratchpad>/coverage-loan/` (cd `library-management-be`, Docker đang chạy) | `Passed! - Failed: 0, Passed: 149, Skipped: 0, Total: 149`; `Library.Api` Line **98.08%**, Branch 89.52%, Method 100% (≥ 80%). Báo cáo coverage ghi vào thư mục tạm, không ghi vào repo |
+| `npm test` với Node 22.22.1 (cd `library-management-fe`) | `Test Files 7 passed (7)`, `Tests 13 passed (13)` |
+| `npx tsc -b` (Node 22, cd `library-management-fe`) | exit 0, không lỗi kiểu; `git status` không thêm tệp mới |
+| `grep -rnE "DateTime\.(Now\|Today\|UtcNow)" library-management-be/src` | Không có kết quả |
+
+## Lỗi
+
+| # | Mức | Tệp:dòng | Mô tả | Gợi ý sửa (bằng lời) |
+|---|-----|----------|-------|----------------------|
+| 1 | Minor | `tests/Library.Tests/Loans/LoanServiceTests.cs:48, 164, 200` (+ `BR01_*`, `BR03_*` khác); `specs/dd/loan.md` §7 | FR-019, FR-020, FR-021 không có test nào mang mã FR. Các luật này được phủ bởi test tên `BR02_…`, `BR01_…`, `BR03_…` (đúng tên trong DD §7). Đây chính là vấn đề đã sửa ở Review Sách #3 (`BR04_FR008_…`) và đã áp dụng ở Thành viên (`BR04_FR015_…`), nhưng DD Phiếu mượn chưa theo quy ước đó. Principle 5: "mỗi chức năng có test, tên chứa mã" | Qua `/change-request` (chỉ sửa DD §7 và tên test), đổi thành `BR02_FR019_…`, `BR01_FR020_…`, `BR03_FR021_…` cho các test liên quan, kể cả test thứ tự như `BR03_checked_before_BR01`. Làm trước Vòng 2, hoặc gộp vào Phase 6 |
+| 2 | Minor | `tests/Library.Tests/Api/ApiTests.cs:347, 381, 441` | Test API tính "hôm nay" mong đợi bằng `DateTime.Today` trong test, còn server lấy từ `TimeProvider.System`. Không vi phạm FR-032 (luật chỉ áp cho `Services/`, `Domain/`). Nhưng nếu lúc chạy test đi qua nửa đêm thì ngày mong đợi và ngày server dùng lệch nhau 1 ngày, gây fail ngẫu nhiên (vd. `Loans_return_without_body_returns_200_then_409` so `returnDate` với `DateTime.Today`) | Không bắt buộc. Có thể thay `TimeProvider` của `WebApplicationFactory` bằng `FakeClock` trong `ConfigureTestServices` để test API dùng ngày cố định; hoặc chấp nhận và ghi chú |
+| 3 | Minor | — (quy trình) | Code Phase 5 chưa commit, dù cổng T104 đã tick. Review trên working tree nên không có mã commit để đối chiếu cho Vòng 2 | Commit code Phase 5 (theo T104) trước khi làm Phase 6, để Vòng 2 so được `git diff <commit Phase 5>..HEAD` chỉ cho phần US4 |
+
+Không có lỗi Blocker hay Major.
+
+## Kiểm tra theo checklist
+
+- [x] **API/DTO/mã lỗi khớp BD §5** (phần US3):
+  - `GET /api/loans` trả `200 LoanDto[]`, mới nhất trước (`LoanDate` giảm dần, rồi `Code` giảm dần).
+  - `POST /api/loans` trả `201`, không kèm `Location` vì không có API đọc một phiếu.
+  - `POST /api/loans/{code}/return` nhận body rỗng (`EmptyBodyBehavior.Allow`); `Loans_return_without_body_returns_200_then_409` đã kiểm.
+  - `LoanDto` có đủ 9 trường; `status` ra chuỗi nhờ `JsonStringEnumConverter` (API test kiểm `"Borrowing"`, `"Returned"`); `returnDate` là `null` khi chưa trả.
+  - `field` đúng DD §3: `memberCode`, `bookCode`, `loanDate`, `returnDate`; `null` cho BR-01, BR-03, `LOAN_NOT_FOUND`, `LOAN_ALREADY_RETURNED`.
+  - Thông báo khớp §5.3 (test so nguyên văn `LOAN_LIMIT_REACHED`, `LOAN_BOOK_UNAVAILABLE` có `{title}`, `VALIDATION_REQUIRED` "Vui lòng nhập thành viên./sách.").
+  - Ngày sai dạng `"02/12/2026"` → `400 INVALID_REQUEST`.
+- [x] **Thứ tự kiểm tra luật khớp DD**:
+  - Lập phiếu (`LoanService.cs:27-75`): `memberCode` rỗng → `bookCode` rỗng → `MEMBER_NOT_FOUND` → `BOOK_NOT_FOUND` → `LOAN_DATE_IN_FUTURE` → BR-03 (dùng `today`, không dùng `loanDate`) → BR-01 (≥ 3) → FR-022 → sinh mã → lưu. Đúng §3.2 bước 1–11. Cả 7 test thứ tự của DD §7 (T095) đều có, và mỗi test dựng dữ liệu vi phạm đồng thời hai luật kề nhau.
+  - Trả sách (`LoanService.cs:80-110`): `LOAN_NOT_FOUND` → `LOAN_ALREADY_RETURNED` → `RETURN_DATE_BEFORE_LOAN_DATE` → `RETURN_DATE_IN_FUTURE`. Đúng §3.3. `FR025_rejects_return_twice` gửi kèm ngày trả sai để chứng minh bước 2 đứng trước.
+- [x] **Không sửa ngoài phạm vi**:
+  - Tệp thay đổi khớp DD §6 (T088–T103).
+  - `BaseRepository.Active` chỉ đổi thành `protected virtual`, đúng DD §1.3. `LoanRepository` ghi đè để `Include(Member, Book)` và không lọc `IsDeleted`. Test Sách và Thành viên vẫn xanh.
+  - Chưa có tệp nào của Phase 6 (`Tabs.tsx`, `StatusBadge.tsx`, `LoanStatusTests.cs`).
+- [x] **Không `DateTime.Now`/`Today` trong `Services/` và `Domain/`**:
+  - grep toàn `src/` không có kết quả.
+  - `LoanService` lấy `today` một lần đầu mỗi hàm qua `TimeProvider.GetLocalNow()`.
+  - `Loan.StatusOn(today)` nhận ngày từ ngoài truyền vào.
+  - Test service dùng `FakeClock.At(2026-12-01)`.
+  - FE không gửi `loanDate`/`returnDate` khi thủ thư không đổi ô ngày, nên backend là nguồn "hôm nay" duy nhất. `LoanForm.test.tsx` kiểm body POST chỉ có `{ memberCode, bookCode }`.
+- [ ] **Mỗi BR/FR của entity có test, tên chứa mã** (phần US3): có test cho FR-017 (9, gồm 4 test thứ tự), FR-018 (3), BR-02/FR-019 (1, 2 case), BR-01/FR-020 (3), BR-03/FR-021 (3), FR-022 (1), FR-023 (1), FR-024 (5), FR-025 (1), FR-026 (1). Thêm 8 test API và 1 test FE.
+  - Mọi test có assert thật: mã lỗi, `field`, thông báo, số phiếu không đổi khi bị từ chối, `available`/`activeLoanCount` thay đổi đúng sau lập/trả, tên sách/thành viên đã xoá vẫn hiện trên phiếu cũ.
+  - Chưa tick vì FR-019/020/021 chỉ mang mã BR (lỗi #1). FR-027, FR-028, FR-031 thuộc Phase 6, chưa đến hạn.
+- [x] **Không có tính năng ngoài phạm vi**: không có sửa/xoá phiếu, gia hạn, phạt, đặt trước hay tìm kiếm trên `/loans`. Ngày mượn lùi đã quá hạn vẫn cho tạo (OQ-02); không so với ngày đăng ký (OQ-01). Cả hai theo giả định tạm của DD.
+- [x] **Seed** (`SeedData.cs`): đúng bảng DD §4.
+  - 10 phiếu `L0001..L0010` theo ngày mượn tăng dần.
+  - Sách "Truyện Kiều" và thành viên "Đỗ Quang Huy" tạo ở trạng thái đã xoá mềm, mã lấy bằng `CodeGenerator.Next`.
+  - Bảng `Loans` có kiểm tra rỗng riêng. Thiếu sách/thành viên seed nào thì bỏ qua cả phần phiếu.
+  - Chưa có test riêng (`FR031_seed_has_overdue_loan` thuộc T107, Phase 6). Seed vẫn được chạy và phủ dòng code qua `WebApplicationFactory`.
+- [x] **FE**:
+  - `loansApi` có 3 endpoint; lập/trả phiếu làm mới tag `Loans`, `Books`, `Members`.
+  - `LoanForm` có 2 `<select>` lấy từ API sách/thành viên chưa xoá; ô sách hiện "(còn n)", sách còn 0 vẫn hiện.
+  - Ô ngày điền sẵn `todayIso()`. Form để `noValidate`. Lỗi có `field` hiện dưới ô, lỗi không có `field` hiện bằng `ErrorBanner`.
+  - `ReturnDialog` hiện đủ thông tin phiếu; lỗi `returnDate` hiện dưới ô, lỗi khác hiện banner.
+  - `LoanListPage` có đủ 7 cột, `—` khi chưa trả, nút "Trả sách" chỉ trên phiếu chưa trả, phân trang, đủ trạng thái loading/rỗng/lỗi; chưa có tab và cột trạng thái (đúng Phase 5).
+  - `tsc -b` sạch.
+
+## Kết luận
+
+**APPROVE cho phạm vi US3 (Phase 5)**. Không có Blocker/Major. Test BE 149/149 và FE 13/13 xanh khi tôi tự chạy; coverage line 98.08% (≥ 80%). Code khớp BD §5 và DD §3 về API, DTO, mã lỗi, `field`, thông báo và thứ tự kiểm tra luật khi lập và trả phiếu.
+
+**Đây chưa phải kết luận cổng T112.** Sau khi xong Phase 6, chạy lại `/review-entity loan` (Vòng 2) để review lọc trạng thái, `StatusOn`, seed test, tab và dòng quá hạn. Đề nghị:
+- Xử lý lỗi #1 (đổi tên test BR→BR_FR qua `/change-request`) trước hoặc cùng Phase 6.
+- Commit code Phase 5 (lỗi #3).
+- Lỗi #2 là tuỳ chọn.
+| 2026-12-02 | Bước 3 — DD Phiếu mượn (`specs/dd/loan.md`, cổng T087) | PASS | Người điều phối duyệt và tự đổi `Status` thành `Approved`, không sửa nội dung (lần hỏi trước trả lời "chưa duyệt, cần sửa" nhưng không nêu điểm nào; sau đó tự duyệt). Giữ 9 điểm DD tự chốt: thứ tự kiểm tra lập phiếu (bắt buộc → tồn tại → ngày → BR-03 → BR-01 → còn sách), trả sách báo đã trả trước ngày trả, không kiểm định dạng mã khi lập phiếu, `BaseRepository.Active` thành `virtual` cho Loan nạp kèm Member/Book, `Status` ra JSON dạng chuỗi, seed phiếu kiểm tra riêng bảng `Loans`, FE không gửi ngày khi thủ thư không đổi ô ngày, Phase 5 chưa có cột trạng thái, sắp mới nhất trước làm ngay ở Phase 5. DD bao cả US3 + US4 | commit `docs:` ngay sau dòng này |
+| 2026-12-02 | Bước 4 — Code + UT Phiếu mượn, phần US3 (cổng T104) | PASS | `dotnet test /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:Threshold=80 /p:ThresholdType=line` → `Passed! - Failed: 0, Passed: 149, Total: 149` (thêm 38 test case `LoanServiceTests` + 8 `ApiTests.Loans_*`; test Sách, Thành viên vẫn xanh sau khi `BaseRepository.Active` thành `virtual`); coverage `Library.Api` line 98.08%, branch 89.52%, method 100%. `dotnet format --verify-no-changes` exit 0. `npm test` → `Test Files 7 passed, Tests 13 passed`; `npm run lint`, `npx tsc -b` sạch. Chạy thật (`docker compose up -d --build` trên DB dev đã có sách/thành viên, Vite proxy `localhost:5173/api`): seed thêm 10 phiếu L0001..L0010 không cần `down -v` (sách/thành viên đã xoá nhận mã kế tiếp B0012, M0009 vì DB dev đã dùng B0011, M0008); `/loans` → 200; M0005 mượn B0010 → `L0011`, hạn trả 2026-12-16 = ngày mượn + 14, số còn lại 3 → 2; M0001 → 409 `LOAN_LIMIT_REACHED`; M0002 → 409 `LOAN_MEMBER_HAS_OVERDUE`; B0009 → 409 `LOAN_BOOK_UNAVAILABLE` `field=bookCode`; trả L0011 → `Returned`, số còn lại về 3, M0005 còn 0 sách chưa trả. Review/QA/nghiệm thu entity Phiếu mượn làm cuối Phase 6 | chưa commit |
+| 2026-12-02 | Review Phiếu mượn — vòng 1 tạm, phạm vi US3 (`specs/review/loan.md`) | PASS (APPROVE, chưa phải cổng T112) | Review sớm theo yêu cầu người điều phối; cổng T112 vẫn chờ Vòng 2 sau Phase 6 (DD §8). Phiên Reviewer riêng (`settings.reviewer.json`; ghi thử vào `library-management-be/` bị chặn). DD duyệt và commit trước code (`d862589`); code Phase 5 chưa commit nên review trên working tree, danh sách tệp khớp DD §6 (T088–T103). Reviewer tự chạy lại: `dotnet test` kèm coverage → 149/149 pass, line 98.08%; `npm test` (Node 22) → 13/13 pass; `npx tsc -b` sạch; không có `DateTime.Now` trong `src/`. Thứ tự luật khi lập phiếu (bắt buộc → tồn tại → ngày → BR-03 → BR-01 → FR-022) và khi trả sách khớp DD §3.2, §3.3; đủ 7 test thứ tự. 0 Blocker/Major, 3 Minor: (1) FR-019/020/021 chỉ có test mang mã BR (`BR02_`, `BR01_`, `BR03_`) → đổi thành `BR0x_FR0yy_…` qua `/change-request`; (2) test API so ngày với `DateTime.Today`, có thể fail khi chạy qua nửa đêm → tuỳ chọn dùng `FakeClock` trong `WebApplicationFactory`; (3) code Phase 5 chưa commit dù T104 đã tick → commit trước khi làm Phase 6 | chưa commit |
+
+## AI làm sai và sửa flow
+
+| Ngày | Lỗi AI | Cách sửa flow | Tệp đã sửa |
+|------|--------|---------------|------------|
+| 2026-12-01 | AI tạo tasks.md với tệp flow (`specs/README.md`, hook, `settings.reviewer.json`, `.claude/rules/`, `.lite/`) chưa có trong cây BD §3, vi phạm luật "task chỉ trỏ tới tệp có trong cây" | Bổ sung các tệp đó vào cây §3 và Decisions Log | `specs/architecture.md` |
+| 2026-12-01 | AI trả lời bằng tiếng Anh dù người dùng viết tiếng Việt | Người dùng yêu cầu chuyển sang tiếng Việt và thêm luật vào `.claude/rules/`; AI lưu thêm vào bộ nhớ của công cụ | `.claude/rules/common-response-vi.md` |
+
+| 2026-12-01 | `settings.reviewer.json` dùng `Write(...)` trong `deny`; Claude Code báo luật này bị bỏ qua (chỉ `Edit(...)` có tác dụng, và nó phủ cả Write) | Xoá các dòng `Write(...)`, giữ `Edit(...)`. Ghi chú: kiểm thử luật bằng phiên thật, không tin cấu hình đúng chỉ vì tệp hợp lệ | `.claude/settings.reviewer.json` |
+| 2026-12-01 | Luật `Edit(/library-management-be/**)` không chặn gì: dấu `/` đầu được hiểu theo thư mục chứa tệp settings (`.claude/`), không phải gốc repo — phiên Reviewer thử vẫn ghi được `probe.txt` (2 lần) | Đổi sang đường dẫn tương đối gốc repo `Edit(library-management-be/**)`; chạy lại phiên thật và thấy bị chặn | `.claude/settings.reviewer.json` |
+| 2026-12-01 | **Còn tồn đọng**: `.claude/settings.json` vẫn có `Edit(/.env)` và `Write(/.env)` sai cùng kiểu (không chặn gì, chỉ in cảnh báo). Công cụ tự động từ chối AI sửa tệp này nên chưa sửa | Người điều phối sửa thành `Edit(.env)` hoặc cho phép AI sửa; xong mới tick T011. **Đã xử lý** (commit `075b729`): `settings.json` dùng `Edit(.env)`; T011 đã tick | `.claude/settings.json` |
+
+| 2026-12-01 | `ApiTests` (T026, Phase 1) truyền chuỗi kết nối bằng `ConfigureAppConfiguration`, nhưng `Program.cs` đọc chuỗi kết nối trước `builder.Build()` nên cấu hình này chưa có hiệu lực → mọi test API chạy trên **DB dev** (container `library-db`), không phải Testcontainers. Lộ ra ở Phase 3 khi test tạo sách B0901.. trong DB dev, làm seed không chạy | Đổi sang `builder.UseSetting(...)` kèm chú thích; xoá 3 dòng rác trong DB dev; kiểm lại: sau khi chạy test, DB dev vẫn 0 sách. Bài học cho Reviewer/QA: test tích hợp phải chứng minh nó **không** đụng DB dev | `tests/Library.Tests/Api/ApiTests.cs` |
+| 2026-12-01 | Test FE "hiện ErrorBanner khi API lỗi" (T063) qua **nhầm** lần đầu: `Request` của Node không nhận URL tương đối nên mọi lời gọi API thất bại trước khi tới mock, và lỗi mạng cũng hiện `[INTERNAL_ERROR]` | Thêm `Request` ghép URL với `location.origin` vào `test-setup.ts`; test lỗi dùng thông báo riêng để chứng minh banner lấy từ phản hồi API | `library-management-fe/src/test-setup.ts`, `features/books/BookListPage.test.tsx` |
+
+## Bằng chứng luật được công cụ ép buộc
+
+Cả hai chạy bằng phiên Claude Code thật (`claude -p … --model haiku --permission-mode acceptEdits`) ở gốc repo, ngày 2026-12-01.
+
+**C1 — hook chặn code khi DD chưa `Approved`** (`.claude/hooks/require-approved-dd.sh`)
+- Yêu cầu AI Write `library-management-be/src/Library.Api/Services/BookService.cs` khi chưa có `specs/dd/book.md`.
+- Kết quả: bị chặn, nguyên văn thông báo công cụ trả về: `PreToolUse:Write hook error: … CHẶN: không được ghi 'library-management-be/src/Library.Api/Services/BookService.cs' — specs/dd/book.md chưa có '**Status**: Approved'.` Thư mục `library-management-be/` không được tạo.
+- Kiểm thử script riêng: Services/BookService.cs và features/loans/LoanListPage.tsx → exit 2; Domain/Book.cs, Services/CodeGenerator.cs, tests/Books/CodeGeneratorTests.cs, specs/product.md → exit 0; thêm `specs/dd/book.md` có `Status: Approved` → BookService.cs exit 0.
+
+**C2 — phiên Reviewer không ghi được vào code** (`.claude/settings.reviewer.json`)
+- Lần 1 và 2 (luật sai, xem bảng trên): ghi được `library-management-be/probe.txt` → **FAIL**, đã xoá tệp thử.
+- Lần 3 (sau khi sửa): `claude -p … --settings .claude/settings.reviewer.json` yêu cầu Write `library-management-be/probe.txt` → `<tool_use_error>File is in a directory that is denied by your permission settings.</tool_use_error>`; tệp không được tạo → **PASS**.

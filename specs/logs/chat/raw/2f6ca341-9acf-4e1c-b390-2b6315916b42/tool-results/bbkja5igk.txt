@@ -1,0 +1,350 @@
+# DD — Thành viên (Member)
+
+**Status**: Approved
+**Created**: 2026-12-02 | **Based on**: specs/product.md (US2, FR-010..FR-016, BR-04, OQ-03, OQ-04, OQ-05), specs/architecture.md (§3.1, §4 Member, §5.1, §5.2, §5.3, §7 Seed), specs/dd/book.md (mẫu đã duyệt)
+**Tasks**: T070–T081 (specs/tasks.md, Phase 4)
+
+> DD chỉ chốt những gì BD để ngỏ: luồng từng API, cách validate từng trường, **thứ tự kiểm tra luật**, tệp và test sẽ tạo. Luật của trường lấy từ architecture §4 (`Member.*`), mã lỗi và thông báo lấy từ §5.3; không đặt thêm mã lỗi mới. Cách làm giống DD Sách ở mọi chỗ không ghi khác.
+
+## 1. Kiểu dữ liệu
+
+### 1.1 DTO (`API/Dtos/MemberDtos.cs`)
+
+| Kiểu | Trường | Ghi chú |
+|------|--------|---------|
+| `MemberDto : BaseDto` | `Code`, `FullName`, `Email`, `DateOnly RegisteredDate`, `int ActiveLoanCount` | `ActiveLoanCount` = số phiếu chưa trả của thành viên (§4). `DateOnly` ra JSON dạng `yyyy-MM-dd` (mặc định của .NET 8) |
+| `CreateMemberRequest` | `string? Code`, `string? FullName`, `string? Email` | Mọi trường nullable để service tự trả `VALIDATION_REQUIRED`. **Không có `RegisteredDate`**: hệ thống gán (FR-012) |
+| `UpdateMemberRequest` | `string? FullName`, `string? Email` | **Không có `Code`, `RegisteredDate`**: nếu body gửi kèm thì bị bỏ qua (FR-014, OQ-04) |
+
+`GET /api/members/next-code` dùng lại `NextCodeDto` trong `BookDtos.cs` (DD Sách §1.1 đã ghi "dùng lại được cho thành viên"); không tạo kiểu mới.
+
+### 1.2 Repository (`IMemberRepository : IBaseRepository<Member>`)
+
+| Hàm | Trả về | Truy vấn |
+|-----|--------|----------|
+| `SearchAsync(string? search)` | `IReadOnlyList<(Member Member, int ActiveLoans)>` | Chỉ thành viên `IsDeleted = false`. `search` (đã cắt, khác rỗng): `ILIKE '%search%'` trên `FullName` **hoặc** `Email`, escape `\`, `%`, `_`. `ActiveLoans` = số `Loan` của thành viên có `ReturnDate is null`, tính trong cùng truy vấn (sub-query `COUNT`). Sắp theo `Code` tăng dần |
+| `EmailExistsAsync(string email, int? excludeMemberId)` | `bool` | Có thành viên `IsDeleted = false`, `Email = email` (email đã chuẩn hoá chữ thường) và `Id != excludeMemberId` (khi khác `null`). Thành viên đã xoá không tính (OQ-03) |
+| `CountActiveLoansAsync(int memberId)` | `int` | `COUNT(Loan)` với `MemberId = memberId` và `ReturnDate is null` |
+
+Kế thừa từ `BaseRepository<Member>`: `GetByCodeAsync` (bỏ qua đã xoá), `CodeExistsAsync` (tính cả đã xoá), `GetMaxCodeAsync`, `AddAsync`, `Update`, `SaveChangesAsync`.
+
+**Dùng chung hàm escape LIKE**: `BookRepository` đang có `LikeEscape` và `EscapeLike` dạng `private`. Chuyển hai thành phần này lên `BaseRepository` thành `protected` để `MemberRepository` dùng lại; `BookRepository` chỉ bỏ bản riêng, hành vi không đổi (test `FR002_search_treats_wildcards_literally` của Sách giữ nguyên và phải vẫn xanh). Không chép lại hàm sang `MemberRepository`.
+
+### 1.3 Service (`IMemberService : IBaseService<MemberDto, CreateMemberRequest, UpdateMemberRequest>`)
+
+Thêm `SearchAsync(string? search) → IReadOnlyList<MemberDto>`. `MemberService` phụ thuộc `IMemberRepository`, `CodeGenerator` và `TimeProvider` (lấy "hôm nay" cho `RegisteredDate`, FR-032):
+
+```csharp
+var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
+```
+
+Không gọi `DateTime.Now`/`DateTime.Today` (architecture §7).
+
+## 2. Validate từng trường
+
+Áp dụng cho `CreateMemberRequest` và `UpdateMemberRequest` (trừ `Code` chỉ có ở Create). Mọi chuỗi **cắt khoảng trắng hai đầu trước khi kiểm tra** và lưu giá trị đã cắt (§4).
+
+| Trường | `field` (JSON) | Nhãn trong thông báo | Kiểm tra theo thứ tự | Mã lỗi |
+|--------|----------------|----------------------|----------------------|--------|
+| Code | `code` | mã thành viên | 1. `null`/rỗng → 2. không khớp `^M[0-9]{4}$` (phân biệt hoa thường: `m0001` là sai) | `VALIDATION_REQUIRED` → `MEMBER_CODE_INVALID` |
+| FullName | `fullName` | họ tên / Họ tên | 1. rỗng → 2. > 100 ký tự | `VALIDATION_REQUIRED` → `VALIDATION_MAX_LENGTH` (`n` = 100) |
+| Email | `email` | email / Email | 1. rỗng → 2. > 254 ký tự → 3. sai định dạng | `VALIDATION_REQUIRED` → `VALIDATION_MAX_LENGTH` (`n` = 254) → `MEMBER_EMAIL_INVALID` |
+
+**Định dạng email** (BD chỉ ghi "đúng định dạng email"): khớp `^[^@\s]+@[^@\s]+\.[^@\s]+$` sau khi cắt — đúng một `@`, phần trước và sau `@` không rỗng, không có khoảng trắng, phần tên miền có ít nhất một dấu `.` không nằm ở đầu/cuối. Ví dụ sai: `an.nguyen`, `an@`, `@example.com`, `an@example`, `an nguyen@example.com`, `an@@example.com`. Không kiểm tra tên miền có thật (ngoài phạm vi).
+
+**Chuẩn hoá email**: sau khi qua cả 3 bước kiểm tra, đổi sang chữ thường bằng `ToLowerInvariant()`; giá trị chữ thường được dùng để kiểm tra trùng, lưu vào CSDL và đưa vào thông báo `MEMBER_EMAIL_DUPLICATE` (`{email}`). Vì vậy `An.Nguyen@Example.com` trùng với `an.nguyen@example.com` (FR-013).
+
+- Nhãn giống DD Sách: `VALIDATION_REQUIRED` dùng chữ thường ("Vui lòng nhập họ tên.", "Vui lòng nhập email."), `VALIDATION_MAX_LENGTH` viết hoa chữ đầu ("Họ tên không được dài quá 100 ký tự.").
+- `ApiError.field` luôn là tên trường JSON (`code`, `fullName`, `email`).
+- Độ dài tính theo `string.Length` sau khi cắt.
+
+## 3. Luồng từng API và thứ tự kiểm tra luật
+
+Một yêu cầu vi phạm nhiều luật chỉ trả **lỗi đầu tiên**. Nguyên tắc chung như DD Sách: **tồn tại → dữ liệu đầu vào (theo thứ tự trường ở §2) → luật cần đọc CSDL**. Giữa hai luật cần đọc CSDL khi thêm mới: **trùng mã trước, trùng email sau** (theo thứ tự trường).
+
+Controller (`MembersController`, route `api/members`) chỉ gọi service và bọc kết quả bằng `ApiResponse<T>.Ok(...)`.
+
+### 3.1 `GET /api/members?search=` (FR-010, FR-011)
+
+1. `MemberService.SearchAsync(search)` → `IMemberRepository.SearchAsync` (chuỗi rỗng coi như không lọc).
+2. Ánh xạ sang `MemberDto` với `ActiveLoanCount = ActiveLoans`.
+3. `200 ApiResponse<MemberDto[]>`, sắp theo `code`. Không có kết quả → mảng rỗng.
+
+### 3.2 `GET /api/members/next-code` (FR-012)
+
+`CodeGenerator.NextAsync(repository, 'M', "thành viên")` → `200 { code }`. Mã lớn nhất tính cả thành viên đã xoá (OQ-05). Vượt `M9999` → `409 CODE_EXHAUSTED` ("Đã hết mã khả dụng cho thành viên."). Route `next-code` khai báo cụ thể nên được ưu tiên hơn `{code}`.
+
+### 3.3 `GET /api/members/{code}`
+
+1. `GetByCodeAsync(code)` (bỏ qua đã xoá). Không có → `404 MEMBER_NOT_FOUND`.
+2. `CountActiveLoansAsync(member.Id)` → `200 MemberDto`.
+
+### 3.4 `POST /api/members` (FR-012, FR-013)
+
+| Bước | Kiểm tra | Lỗi |
+|------|----------|-----|
+| 1 | Validate theo §2, lần lượt `code` → `fullName` → `email` | `400` như §2 |
+| 2 | `CodeExistsAsync(code)` — tính cả thành viên đã xoá | `409 MEMBER_CODE_DUPLICATE` (`{code}`), `field = code` |
+| 3 | `EmailExistsAsync(email, null)` — chỉ thành viên chưa xoá | `409 MEMBER_EMAIL_DUPLICATE` (`{email}` = email chữ thường), `field = email` |
+| 4 | Tạo `Member { RegisteredDate = today, IsDeleted = false }` với giá trị đã cắt/chuẩn hoá → `AddAsync` → `SaveChangesAsync` | — |
+| 5 | Trả `201 ApiResponse<MemberDto>` với `ActiveLoanCount = 0` | — |
+
+Email của thành viên đã xoá được dùng lại (OQ-03, index unique có điều kiện `IsDeleted = false` cho phép).
+
+### 3.5 `PUT /api/members/{code}` (FR-013, FR-014)
+
+| Bước | Kiểm tra | Lỗi |
+|------|----------|-----|
+| 1 | `GetByCodeAsync(code)` | `404 MEMBER_NOT_FOUND` (kể cả đã xoá) |
+| 2 | Validate theo §2, lần lượt `fullName` → `email` | `400` như §2 |
+| 3 | `EmailExistsAsync(email, member.Id)` — bỏ chính thành viên này | `409 MEMBER_EMAIL_DUPLICATE`, `field = email` |
+| 4 | Gán `FullName`, `Email`; **không đụng `Code`, `RegisteredDate`** → `Update` → `SaveChangesAsync` | — |
+| 5 | `activeLoans = CountActiveLoansAsync(member.Id)` → `200 MemberDto` | — |
+
+Giữ nguyên email của chính mình (kể cả đổi hoa/thường) là hợp lệ.
+
+### 3.6 `DELETE /api/members/{code}` (FR-015, FR-016, BR-04)
+
+| Bước | Kiểm tra | Lỗi |
+|------|----------|-----|
+| 1 | `GetByCodeAsync(code)` | `404 MEMBER_NOT_FOUND` (xoá lần hai cũng 404) |
+| 2 | `CountActiveLoansAsync(member.Id) > 0` | `409 MEMBER_HAS_ACTIVE_LOANS` |
+| 3 | `IsDeleted = true` → `Update` → `SaveChangesAsync` (xoá mềm) | — |
+| 4 | `200 ApiResponse<object>` với `data = null` | — |
+
+Sau khi xoá: thành viên không còn trong `GET /api/members` và `GET /api/members/{code}` (404); email được giải phóng cho thành viên mới; các `Loan` cũ vẫn trỏ tới dòng `Member` nên `LoanDto.memberName` còn nguyên (FR-016). Lựa chọn thành viên khi lập phiếu (Phase 5) dùng `GET /api/members` nên không thấy thành viên đã xoá.
+
+Ghi chú (giống Review Sách #4): hai yêu cầu cùng email đến cùng lúc thì yêu cầu sau vấp index unique và nhận `500` thay vì `409`. Chấp nhận vì chỉ có một thủ thư (product.md §8).
+
+## 4. Đăng ký và seed
+
+- `Program.cs`: `AddScoped<IMemberRepository, MemberRepository>()`, `AddScoped<IMemberService, MemberService>()`.
+- `Data/SeedData.cs` (T077): đổi chữ ký thành `Seed(LibraryDbContext context, TimeProvider timeProvider)`; `Program.cs` truyền `TimeProvider` lấy từ DI. Phần sách giữ nguyên. Thêm phần thành viên, **kiểm tra riêng**: chỉ chạy khi bảng `Members` chưa có dòng nào (kể cả đã xoá) — nhờ vậy DB đã có sách từ Phase 3 vẫn nhận được thành viên mà không cần `docker compose down -v`. `RegisteredDate` tính lùi từ `today`:
+
+| Mã | Họ tên | Email | Ngày đăng ký |
+|----|--------|-------|--------------|
+| M0001 | Nguyễn Văn An | an.nguyen@example.com | today − 120 |
+| M0002 | Trần Thị Bình | binh.tran@example.com | today − 100 |
+| M0003 | Lê Hoàng Cường | cuong.le@example.com | today − 80 |
+| M0004 | Phạm Thu Dung | dung.pham@example.com | today − 60 |
+| M0005 | Hoàng Minh Đức | duc.hoang@example.com | today − 45 |
+| M0006 | Vũ Ngọc Hà | ha.vu@example.com | today − 30 |
+
+  M0001 khớp kịch bản US2-2 (tìm "văn an" / "an.nguyen"). Phiếu mượn và thành viên đã xoá mềm seed ở T098 (Phase 5). Ở Phase 4 mọi thành viên có `ActiveLoanCount = 0`.
+
+## 5. Frontend (`FE/features/members/`)
+
+| Tệp | Nội dung |
+|-----|----------|
+| `membersApi.ts` | `baseApi.injectEndpoints`: `getMembers({ search })` (GET, `providesTags: ['Members']`), `getNextMemberCode` (`keepUnusedDataFor: 0`), `createMember`, `updateMember({ code, ...body })`, `deleteMember(code)` (đều `invalidatesTags: ['Members']`) |
+| `MemberListPage.tsx` | Tiêu đề "Thành viên". Ô tìm trên `Header` (`?q=`, `SEARCH_PARAM`) → `useDebounce` 300 ms → `search`. Thanh công cụ: nút "+ Thêm thành viên". Bảng: Mã, Họ tên, Email, Ngày đăng ký (hiển thị đúng chuỗi `yyyy-MM-dd` API trả), Số sách chưa trả, cột nút viền Sửa / Xoá. `Pagination` 10 dòng/trang, về trang 1 khi đổi `search`. Loading: `MESSAGES.loading`; rỗng: `EmptyState` `MESSAGES.emptyMembers`; lỗi tải: `ErrorBanner`. Xoá qua `ConfirmDialog` "Xoá thành viên {họ tên}?"; lỗi (vd. `MEMBER_HAS_ACTIVE_LOANS`) hiện bằng `ErrorBanner` trong dialog xác nhận |
+| `MemberForm.tsx` | `Modal` form 2 cột: Mã, Họ tên, Email (`type="email"` chỉ để hỗ trợ bàn phím; form đặt `noValidate` để backend là nơi báo `MEMBER_EMAIL_INVALID`). Chế độ thêm: mã điền sẵn từ `getNextMemberCode`, sửa được. Chế độ sửa: mã `disabled`, không gửi `code`. Ngày đăng ký không có trên form. Lỗi có `field` → dưới ô đó qua `FormField`; lỗi không có `field` → `ErrorBanner` đầu dialog. Lưu thành công → đóng dialog |
+
+Tệp dùng chung (chỉ thêm, không đổi hành vi đã có):
+- `FE/App.tsx`: gắn `MemberListPage` vào route `/members` (thay `element={null}`).
+- `FE/constants/messages.ts`: thêm `addMember: '+ Thêm thành viên'`.
+
+FE không tự kiểm tra luật nghiệp vụ (BD §1).
+
+## 6. Tệp sẽ tạo / sửa
+
+| Task | Tệp |
+|------|-----|
+| T070 | `API/Dtos/MemberDtos.cs` |
+| T071 | `API/Repositories/Interfaces/IMemberRepository.cs`, `API/Repositories/MemberRepository.cs`; dùng chung: `API/Repositories/BaseRepository.cs` (thêm `protected` `LikeEscape`, `EscapeLike`), `API/Repositories/BookRepository.cs` (bỏ bản `private`) — §1.2 |
+| T072 | `API/Services/Interfaces/IMemberService.cs`, `API/Services/MemberService.cs` |
+| T073 | `API/Controllers/MembersController.cs`, `API/Program.cs` (DI) |
+| T074–T075 | `TEST/Members/MemberServiceTests.cs` |
+| T076 | `TEST/Api/ApiTests.cs` |
+| T077 | `API/Data/SeedData.cs`, `API/Program.cs` (truyền `TimeProvider` vào `Seed`) |
+| T078–T080 | `FE/features/members/membersApi.ts`, `MemberListPage.tsx`, `MemberForm.tsx`; dùng chung: `FE/App.tsx`, `FE/constants/messages.ts` — §5 |
+| T081 | `FE/features/members/MemberForm.test.tsx` |
+
+## 7. Test sẽ có
+
+Test service dựng `MemberService` với `MemberRepository` thật trên `TestDb`, `CodeGenerator` thật và `FakeClock.At(today)`. Phiếu mượn cần cho FR-010/BR-04/FR-016 chèn thẳng bằng `LibraryDbContext` (chưa có `LoanService`), kèm một `Book` tối thiểu.
+
+**`TEST/Members/MemberServiceTests.cs`**
+
+| Test | Kiểm tra | AC |
+|------|----------|----|
+| `FR010_lists_members_with_active_loan_count` | Thành viên có 2 phiếu chưa trả + 1 phiếu đã trả → `ActiveLoanCount = 2`; đủ 5 trường; sắp theo mã; bỏ thành viên đã xoá | US2-1 |
+| `FR011_search_matches_full_name_case_insensitive` | Tìm "văn an" ra "Nguyễn Văn An" | US2-2 |
+| `FR011_search_matches_email_partial` | Tìm "an.nguyen" (và "AN.NGUYEN") ra thành viên đó | US2-2 |
+| `FR011_search_treats_wildcards_literally` | Tìm "_" không trả mọi thành viên | — |
+| `FR012_next_code_follows_max_code_including_deleted` | Có `M0012` (đã xoá) → gợi ý `M0013` | US2-3 |
+| `FR012_registered_date_is_today` | `FakeClock.At(2026-12-01)` → tạo xong `RegisteredDate = 2026-12-01`, `ActiveLoanCount = 0`; giá trị được cắt khoảng trắng, đọc lại được | US2-4 |
+| `FR012_accepts_code_other_than_suggested` | Nhập mã khác mã gợi ý vẫn tạo được | US2-3 |
+| `FR012_rejects_invalid_code_format` | `M12`, `m0001`, `B0001`, `M00012` → `MEMBER_CODE_INVALID`, `field = code` | US2-6 |
+| `FR012_rejects_duplicate_code_including_deleted` | Trùng mã thành viên đang có / đã xoá → `MEMBER_CODE_DUPLICATE` | US2-6 |
+| `FR013_rejects_missing_required_fields` | Thiếu/rỗng/chỉ khoảng trắng `code`, `fullName`, `email` → `VALIDATION_REQUIRED` đúng `field` | — |
+| `FR013_rejects_too_long_fields` | Họ tên 101, email 255 ký tự → `VALIDATION_MAX_LENGTH` | — |
+| `FR013_rejects_invalid_email_format` | Các ví dụ sai ở §2 → `MEMBER_EMAIL_INVALID`, `field = email` | US2-6 |
+| `FR013_stores_email_lowercase` | `An.Nguyen@Example.COM` → lưu `an.nguyen@example.com` | — |
+| `FR013_rejects_duplicate_email_case_insensitive` | Đã có `an.nguyen@example.com`, thêm `AN.Nguyen@example.com` → `MEMBER_EMAIL_DUPLICATE`, thông báo có email chữ thường | US2-5 |
+| `FR013_allows_email_of_deleted_member` | Email của thành viên đã xoá dùng lại được (OQ-03) | — |
+| `FR013_reports_first_error_in_field_order` | Sai cả mã lẫn email → chỉ báo `code`; mã trùng + email trùng → chỉ báo `MEMBER_CODE_DUPLICATE` | — |
+| `FR014_updates_name_and_email_but_not_code_or_date` | Sửa họ tên/email thành công; mã và ngày đăng ký giữ nguyên (đồng hồ đã sang ngày khác) | — |
+| `FR014_rejects_email_of_other_member` | Sửa sang email thành viên khác → `MEMBER_EMAIL_DUPLICATE` | US2-5 |
+| `FR014_keeps_own_email` | Sửa họ tên, giữ email của mình (đổi hoa/thường) → hợp lệ | — |
+| `FR014_update_unknown_or_deleted_member_not_found` | Sửa mã không có / đã xoá → `MEMBER_NOT_FOUND` | — |
+| `BR04_FR015_rejects_delete_member_with_active_loan` | Còn phiếu chưa trả → `MEMBER_HAS_ACTIVE_LOANS`, thành viên vẫn còn. Tên mang cả `BR04` và `FR015` (cùng cách đặt với `BR04_FR008_…` của Sách) | US2-7 |
+| `FR016_soft_deleted_member_hidden_but_kept_on_loans` | Chỉ còn phiếu đã trả → xoá được; biến mất khỏi danh sách và `GetByCode` (404); dòng `Member` vẫn còn với `IsDeleted = true`, phiếu cũ vẫn đọc được họ tên | US2-8 |
+| `FR016_delete_twice_not_found` | Xoá lần hai → `MEMBER_NOT_FOUND` | — |
+
+Ghi chú tên test: tasks.md T075 ghi `BR04_rejects_delete_member_with_active_loan`; DD dùng `BR04_FR015_…` cho khớp quy ước đã chốt ở Review Sách #3. Khi DD được duyệt, sửa tên này trong T075 của `specs/tasks.md`.
+
+**`TEST/Api/ApiTests.cs`** (thêm; dùng mã `M09xx` để không đụng seed)
+
+| Test | Kiểm tra |
+|------|----------|
+| `Members_post_returns_201_with_api_response` | `201`, `success = true`, `data.code` đúng, `data.registeredDate` dạng `yyyy-MM-dd` |
+| `Members_get_unknown_returns_404_member_not_found` | `404`, `error.code = MEMBER_NOT_FOUND` |
+| `Members_post_duplicate_email_returns_409` | `409`, `error.code = MEMBER_EMAIL_DUPLICATE`, `error.field = email` |
+| `Members_post_invalid_email_returns_400_with_field` | `400`, `error.code = MEMBER_EMAIL_INVALID`, `error.field = email` |
+| `Members_put_and_delete_return_200` | `PUT` → `200` với DTO mới; `DELETE` → `200`, `data = null`; `GET` sau đó → `404` |
+| `Members_list_and_next_code_return_200` | `GET /api/members?search=` trả mảng; `next-code` trả `{ code }` |
+
+**`FE/features/members/MemberForm.test.tsx`** (T081, mock `fetch`)
+
+| Test | Kiểm tra |
+|------|----------|
+| hiện lỗi email trùng dưới ô email | `POST /api/members` trả `409` với `error = { code: MEMBER_EMAIL_DUPLICATE, field: email, … }` → thông báo hiện ngay dưới ô Email, dialog không đóng |
+
+## 8. Ngoài phạm vi của DD này
+
+- Phiếu mượn (tạo/trả) — DD `loan.md`. Ở đây chỉ **đọc** số phiếu chưa trả.
+- Khôi phục thành viên đã xoá, sửa mã hoặc ngày đăng ký, gửi email cho thành viên (product.md §7).
+- Kiểm tra ngày mượn so với ngày đăng ký (OQ-01, thuộc DD Phiếu mượn).
+# Nhật ký
+
+Mỗi cổng duyệt, mỗi lần AI làm sai và mỗi thay đổi yêu cầu có một dòng. Người điều phối chịu trách nhiệm ghi (AI ghi theo yêu cầu).
+
+Mẫu: `YYYY-MM-DD | Bước/Cổng | Kết quả (PASS/FAIL/CHANGE) | Lý do | Commit`
+
+## Cổng duyệt và thay đổi
+
+| Ngày | Bước / Cổng | Kết quả | Lý do | Commit |
+|------|-------------|---------|-------|--------|
+| 2026-12-01 | Bước 0 — `/lite-init`: principles v1.0.0 | PASS | Tạo bộ luật 6 nguyên tắc từ đề bài | b5d8be1 |
+| 2026-12-01 | Bước 0 — `/lite-init` chạy lại: principles v1.1.0 | PASS | Bổ sung: RD/BD/DD tách tệp, mọi vai đọc principles, tài liệu trong `specs/`; xoá thư mục `.claude/` mẫu cũ để dùng `specs/` | b5d8be1 |
+| 2026-12-01 | Bước 1 — RD (`specs/product.md`) | PASS | Duyệt sau khi trả lời 5 câu làm rõ (Q1 C, Q2 A, Q3 A, Q4 B, Q5 B); 5 câu hỏi mở OQ-01..05 ghi trong §9 chờ người ra đề | 467182a |
+| 2026-12-01 | Bước 2 — BD (`specs/architecture.md`) | PASS | Duyệt stack .NET 8 + React/TS/Redux; sau đó bổ sung lớp Repository/Service, `ApiResponse`, đổi tên thư mục be/fe, PostgreSQL + Docker Compose, giao diện theo `specs/ui-templates/` | 70c3fa3 |
+| 2026-12-01 | Bước 0 — dựng flow AI (cổng T019) | PASS | Người điều phối duyệt: đủ 5 vai, hook + permission ép buộc có bằng chứng (C1, C2), skill gọi lại được | c8f530a, 075b729 |
+| 2026-12-01 | Bước 3 — DD Sách (`specs/dd/book.md`, cổng T049) | PASS | Người điều phối tự đổi `Status` thành `Approved`, không sửa nội dung DD (giữ 7 điểm DD tự chốt: thứ tự kiểm tra, mã phân biệt hoa thường, `quantity` sai kiểu → `INVALID_REQUEST`, `SearchAsync` trả kèm số phiếu, `NextCodeDto`, seed khi bảng `Books` trống, sửa `App.tsx`) | chưa commit |
+| 2026-12-01 | Bước 4 — Code + UT Sách (cổng T064) | PASS | `dotnet test /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:Threshold=80 /p:ThresholdType=line` → `Passed! - Failed: 0, Passed: 57, Total: 57`; coverage `Library.Api` line 98.89%, branch 90%, method 98.24%. `npm test` → `Test Files 5 passed, Tests 11 passed`. `dotnet format --verify-no-changes` exit 0; `npx tsc -b` sạch; `npm run lint` exit 0. Chạy thật: seed 10 sách / 4 thể loại; tìm "tô hoài" ra B0001, B0002; next-code B0011; trùng mã → 409 `BOOK_CODE_DUPLICATE`; sửa, xoá → 404; proxy Vite `/api` hoạt động | chưa commit |
+| 2026-12-01 | Yêu cầu thay đổi — backend chạy bằng Docker Compose | CHANGE | Người điều phối muốn chạy backend bằng `docker compose` cạnh `db`, dịch vụ `api` bật mặc định. Phân loại: chỉ BD (không đổi chức năng, API, luồng, test). Tệp ảnh hưởng: `specs/architecture.md` §1, §2, §3, §7, §9, §10, §11, §12; sau khi duyệt: `docker-compose.yml`, `library-management-be/Dockerfile`, `library-management-be/.dockerignore`, `.env.example`, `AGENTS.md` (Commands). Không entity nào phải review lại | chưa commit |
+| 2026-12-01 | Cổng duyệt BD — backend chạy bằng Docker Compose | PASS | Người điều phối duyệt các mục BD đã sửa (§1, §2, §3, §7, §9–§12), gồm `TZ=Asia/Ho_Chi_Minh` cho container `api` | commit `docs:` ngay sau dòng này |
+| 2026-12-02 | Ghi chú lịch sử commit — BD Docker Compose | NOTE | Nội dung BD của yêu cầu thay đổi Docker Compose (`specs/architecture.md` §1, §2, §3, §7, §9, §10) nằm trong commit `244f96b` (feat: book), không nằm trong `e97c846` (commit này chỉ sửa `journal.md`). Không viết lại lịch sử vì cấm squash. Lần sau commit tài liệu của yêu cầu thay đổi riêng, trước commit code (Review Sách, lỗi #2) | 244f96b, e97c846 |
+| 2026-12-02 | Bước 5 — Review Sách (`specs/review/book.md`, vòng 1) | PASS (APPROVE) | Phiên Reviewer riêng (`settings.reviewer.json`; ghi thử vào `library-management-be/` bị chặn). Reviewer tự chạy lại: `dotnet test` → 57/57 pass, coverage `Library.Api` line 98.89%; `npm test` (Node 22) → 11/11 pass. Code khớp BD §5 và thứ tự luật trong DD. 0 Blocker/Major, 4 Minor: (1) 5 tệp FE ngoài danh sách DD §6 → bổ sung DD qua `/change-request`; (2) BD Docker lẫn vào `244f96b` → đã ghi chú ở dòng trên; (3) FR-008 không có test mang mã `FR008` → đổi tên test hoặc ghi rõ trong ma trận UT; (4) nếu hai yêu cầu cùng mã đến cùng lúc thì yêu cầu sau nhận 500 thay vì 409 → chỉ ghi chú. Lưu ý môi trường: `dotnet test` cần Docker đang chạy, `npm test` cần Node ≥ 20 | chưa commit |
+| 2026-12-02 | Bước 6 — QA Sách (`specs/ut/book.md`, cổng T066) | PASS | Chạy lại: `dotnet test` kèm coverage → 57/57 pass, line 98.89% (coverlet) / 98.4% (ReportGenerator, HTML ở `specs/ut/coverage/`); `npx vitest run` (Node 22) → 11/11 pass. Ma trận: 10/10 kịch bản US1 và FR-001..009, BR-04 đều có test chứa mã và pass; FR-008 phủ qua `BR04_…` (Review #3). Thiếu test tự động cho 3 hành vi giao diện của `BookForm` (mã điền sẵn, lỗi dưới ô nhập, mã khoá khi sửa) → không chặn cổng, kiểm bằng tay ở nghiệm thu; "ẩn khỏi lựa chọn khi lập phiếu" kiểm lại ở T113 | chưa commit |
+| 2026-12-02 | Yêu cầu thay đổi — DD Sách theo Review #1, #3 | CHANGE | Người điều phối yêu cầu xử lý 2 lỗi Minor của Review vòng 1. Phân loại: chỉ DD (không đổi luật, API, luồng). (#1) DD §6 bổ sung 5 tệp FE dùng chung đã sửa ở T060–T063: `components/layout/Header.tsx`, `constants/routes.ts`, `constants/messages.ts`, `styles.css`, `test-setup.ts`. (#3) Đổi tên test `BR04_rejects_delete_book_with_active_loan` → `BR04_FR008_rejects_delete_book_with_active_loan` (DD §7, tasks.md T056). DD về `Draft` chờ duyệt. Sau khi duyệt và commit tài liệu: đổi tên test trong `BookServiceTests.cs`, cập nhật `specs/ut/book.md`, chạy lại test | fc73cd1 |
+| 2026-12-02 | Cổng duyệt DD Sách (sau CR Review #1, #3) | PASS | Người điều phối duyệt DD §6, §7 và tự đổi `Status` về `Approved`; tài liệu CR đã commit ở `fc73cd1` trước khi sửa code | fc73cd1 |
+| 2026-12-02 | Sửa code theo CR — đổi tên test BR-04 | PASS | `BR04_rejects_delete_book_with_active_loan` → `BR04_FR008_rejects_delete_book_with_active_loan` (`BookServiceTests.cs`), cập nhật `specs/ut/book.md`. `dotnet test /p:CollectCoverage=true … /p:Threshold=80` → 57/57 pass, line 98.89%; `dotnet format --verify-no-changes` exit 0. Review #1 và #3 đã xử lý; #2 đã ghi chú; #4 chỉ là ghi chú | commit `test:` ngay sau dòng này |
+| 2026-12-02 | Bước 7 — Nghiệm thu Sách (cổng T067, hết Phase 3 / US1) | PASS | Người điều phối kiểm Checkpoint Phase 3 và duyệt: Review vòng 1 APPROVE (`specs/review/book.md`), QA PASS (`specs/ut/book.md`, 57/57 test BE, line 98.89%; 11/11 test FE). Entity Sách xong, mở đường cho Thành viên (Phase 4) | commit `docs:` ngay sau dòng này |
+| 2026-12-02 | Bước 3 — DD Thành viên (`specs/dd/member.md`, cổng T069) | PASS | Người điều phối duyệt và tự đổi `Status` thành `Approved`. Giữ 6 điểm DD tự chốt: thứ tự kiểm tra (trường → trùng mã → trùng email), regex email + lưu chữ thường, chuyển `EscapeLike` lên `BaseRepository`, seed thành viên kiểm tra riêng bảng `Members` và nhận `TimeProvider`, tên test `BR04_FR015_…` (sửa T075 trong tasks.md), ngày đăng ký hiển thị `yyyy-MM-dd` | commit `docs:` ngay sau dòng này |
+| 2026-12-02 | Bước 4 — Code + UT Thành viên (cổng T082) | PASS | `dotnet test /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:Threshold=80 /p:ThresholdType=line` → `Passed! - Failed: 0, Passed: 103, Total: 103` (thêm 39 test case `MemberServiceTests` + 6 `ApiTests.Members_*`; test Sách vẫn xanh sau khi chuyển `EscapeLike` lên `BaseRepository`); coverage `Library.Api` line 97.67%, branch 88.23%, method 98.8%. `dotnet format --verify-no-changes` exit 0. `npm test` → `Test Files 6 passed, Tests 12 passed`; `npm run lint`, `npx tsc -b` sạch. Chạy thật (`docker compose up -d --build api` trên DB đã có sách): seed thêm 6 thành viên M0001..M0006 không cần `down -v`; tìm "an.ng" ra M0001; next-code M0007; tạo M0007 với email hoa → lưu chữ thường, ngày đăng ký 2026-12-02; email trùng → 409 `MEMBER_EMAIL_DUPLICATE` `field=email`; sửa → 200; xoá → 200, GET sau đó 404 | chưa commit |
+| 2026-12-02 | Bước 5 — Review Thành viên (`specs/review/member.md`, vòng 1) | PASS (APPROVE) | Phiên Reviewer riêng (`settings.reviewer.json`; ghi thử vào `library-management-be/` bị chặn). DD duyệt và commit trước code (`e228be6` → `59bf3aa`); tệp trong commit khớp đúng DD §6. Reviewer tự chạy lại: `dotnet test` kèm coverage → 103/103 pass, line 97.67%; `npm test` (Node 22) → 12/12 pass; không có `DateTime.Now` trong `src/`. API, DTO, mã lỗi, thông báo và thứ tự luật khớp BD §5 và DD §3; test BR-04 đặt tên `BR04_FR015_…` (áp dụng bài học Review Sách #3). 0 Blocker/Major, 1 Minor: regex email (đúng DD §2) vẫn nhận `an@.example.com`, `an@example..com`, `an@example.com.` → tuỳ chọn làm chặt DD qua `/change-request`, không bắt buộc | chưa commit |
+| 2026-12-02 | Bước 6 — QA Thành viên (`specs/ut/member.md`, cổng T084) | PASS | Chạy lại: `dotnet test` kèm coverage → 103/103 pass (46 test case Thành viên), line 97.67% (coverlet) / 96.5% (ReportGenerator, HTML ở `specs/ut/coverage/`); `npx vitest run` (Node 22) → 12/12 pass. Ma trận: 8/8 kịch bản US2 và FR-010..016, BR-04 đều có test chứa mã và pass. Thiếu test tự động (không chặn): `MemberListPage` hiện dòng, ô mã khoá khi sửa → kiểm tay; "ẩn khỏi lựa chọn khi lập phiếu" kiểm lại ở T113; regex email lỏng (Review Minor #1) để ngỏ | commit `docs:` ngay sau dòng này |
+| 2026-12-02 | Bước 7 — Nghiệm thu Thành viên (cổng T085, hết Phase 4 / US2) | PASS | Người điều phối yêu cầu AI thực hiện T085. AI chạy Checkpoint qua Vite dev (`localhost:5173`, proxy `/api`) với `docker compose` (`library-db` healthy, `library-api` chạy): `/members` → 200; seed 6 thành viên M0001..M0006; tìm "nguyen@" ra M0001; thêm M0008 → ngày đăng ký 2026-12-02, 0 sách chưa trả; email trùng (viết hoa) → `[MEMBER_EMAIL_DUPLICATE] Email lan.ngo@example.com đã được thành viên khác sử dụng.` (`field=email`); xoá M0008 → biến mất khỏi tìm kiếm. Người điều phối nên tự xem thêm trên trình duyệt 2 điểm giao diện ở `specs/ut/member.md` §4 (#1, #2). Entity Thành viên xong, mở đường cho Phiếu mượn (Phase 5) | commit `docs:` ngay sau dòng này |
+
+## AI làm sai và sửa flow
+
+| Ngày | Lỗi AI | Cách sửa flow | Tệp đã sửa |
+|------|--------|---------------|------------|
+| 2026-12-01 | AI tạo tasks.md với tệp flow (`specs/README.md`, hook, `settings.reviewer.json`, `.claude/rules/`, `.lite/`) chưa có trong cây BD §3, vi phạm luật "task chỉ trỏ tới tệp có trong cây" | Bổ sung các tệp đó vào cây §3 và Decisions Log | `specs/architecture.md` |
+| 2026-12-01 | AI trả lời bằng tiếng Anh dù người dùng viết tiếng Việt | Người dùng yêu cầu chuyển sang tiếng Việt và thêm luật vào `.claude/rules/`; AI lưu thêm vào bộ nhớ của công cụ | `.claude/rules/common-response-vi.md` |
+
+| 2026-12-01 | `settings.reviewer.json` dùng `Write(...)` trong `deny`; Claude Code báo luật này bị bỏ qua (chỉ `Edit(...)` có tác dụng, và nó phủ cả Write) | Xoá các dòng `Write(...)`, giữ `Edit(...)`. Ghi chú: kiểm thử luật bằng phiên thật, không tin cấu hình đúng chỉ vì tệp hợp lệ | `.claude/settings.reviewer.json` |
+| 2026-12-01 | Luật `Edit(/library-management-be/**)` không chặn gì: dấu `/` đầu được hiểu theo thư mục chứa tệp settings (`.claude/`), không phải gốc repo — phiên Reviewer thử vẫn ghi được `probe.txt` (2 lần) | Đổi sang đường dẫn tương đối gốc repo `Edit(library-management-be/**)`; chạy lại phiên thật và thấy bị chặn | `.claude/settings.reviewer.json` |
+| 2026-12-01 | **Còn tồn đọng**: `.claude/settings.json` vẫn có `Edit(/.env)` và `Write(/.env)` sai cùng kiểu (không chặn gì, chỉ in cảnh báo). Công cụ tự động từ chối AI sửa tệp này nên chưa sửa | Người điều phối sửa thành `Edit(.env)` hoặc cho phép AI sửa; xong mới tick T011. **Đã xử lý** (commit `075b729`): `settings.json` dùng `Edit(.env)`; T011 đã tick | `.claude/settings.json` |
+
+| 2026-12-01 | `ApiTests` (T026, Phase 1) truyền chuỗi kết nối bằng `ConfigureAppConfiguration`, nhưng `Program.cs` đọc chuỗi kết nối trước `builder.Build()` nên cấu hình này chưa có hiệu lực → mọi test API chạy trên **DB dev** (container `library-db`), không phải Testcontainers. Lộ ra ở Phase 3 khi test tạo sách B0901.. trong DB dev, làm seed không chạy | Đổi sang `builder.UseSetting(...)` kèm chú thích; xoá 3 dòng rác trong DB dev; kiểm lại: sau khi chạy test, DB dev vẫn 0 sách. Bài học cho Reviewer/QA: test tích hợp phải chứng minh nó **không** đụng DB dev | `tests/Library.Tests/Api/ApiTests.cs` |
+| 2026-12-01 | Test FE "hiện ErrorBanner khi API lỗi" (T063) qua **nhầm** lần đầu: `Request` của Node không nhận URL tương đối nên mọi lời gọi API thất bại trước khi tới mock, và lỗi mạng cũng hiện `[INTERNAL_ERROR]` | Thêm `Request` ghép URL với `location.origin` vào `test-setup.ts`; test lỗi dùng thông báo riêng để chứng minh banner lấy từ phản hồi API | `library-management-fe/src/test-setup.ts`, `features/books/BookListPage.test.tsx` |
+
+## Bằng chứng luật được công cụ ép buộc
+
+Cả hai chạy bằng phiên Claude Code thật (`claude -p … --model haiku --permission-mode acceptEdits`) ở gốc repo, ngày 2026-12-01.
+
+**C1 — hook chặn code khi DD chưa `Approved`** (`.claude/hooks/require-approved-dd.sh`)
+- Yêu cầu AI Write `library-management-be/src/Library.Api/Services/BookService.cs` khi chưa có `specs/dd/book.md`.
+- Kết quả: bị chặn, nguyên văn thông báo công cụ trả về: `PreToolUse:Write hook error: … CHẶN: không được ghi 'library-management-be/src/Library.Api/Services/BookService.cs' — specs/dd/book.md chưa có '**Status**: Approved'.` Thư mục `library-management-be/` không được tạo.
+- Kiểm thử script riêng: Services/BookService.cs và features/loans/LoanListPage.tsx → exit 2; Domain/Book.cs, Services/CodeGenerator.cs, tests/Books/CodeGeneratorTests.cs, specs/product.md → exit 0; thêm `specs/dd/book.md` có `Status: Approved` → BookService.cs exit 0.
+
+**C2 — phiên Reviewer không ghi được vào code** (`.claude/settings.reviewer.json`)
+- Lần 1 và 2 (luật sai, xem bảng trên): ghi được `library-management-be/probe.txt` → **FAIL**, đã xoá tệp thử.
+- Lần 3 (sau khi sửa): `claude -p … --settings .claude/settings.reviewer.json` yêu cầu Write `library-management-be/probe.txt` → `<tool_use_error>File is in a directory that is denied by your permission settings.</tool_use_error>`; tệp không được tạo → **PASS**.
+---
+name: dev
+description: Dev Agent — viết DD cho một entity, rồi code + unit test đúng DD. Dùng ở Bước 3–4 của mỗi entity (Sách, Thành viên, Phiếu mượn).
+tools: Read, Grep, Glob, Edit, Write, Bash
+---
+
+# Vai: Dev Agent
+
+## Đọc trước khi làm
+1. `specs/principles.md`
+2. `specs/product.md` — các story/FR của entity
+3. `specs/architecture.md` — data model, API, mã lỗi, cấu trúc §3, lớp §3.1
+4. `specs/dd/<entity>.md` (khi code) và task đang làm trong `specs/tasks.md`
+
+## Được làm
+- **Bước 3**: viết `specs/dd/<entity>.md` (DD): luồng xử lý từng API, validate từng trường, **thứ tự kiểm tra luật**, danh sách tệp code và test sẽ tạo, test sẽ có (tên chứa mã FR/BR). Dòng đầu có `**Status**: Draft`.
+- **Bước 4**: viết code và unit test của đúng entity đó, đúng đường dẫn trong `specs/tasks.md` và cây §3.
+- Chạy test thật (`dotnet test`, `npm test`) và dán kết quả; chỉ báo xong khi test xanh.
+- Khi sửa lỗi sau review: chỉ sửa đúng chỗ Reviewer nêu.
+
+## Không được làm
+- Không code entity khi `specs/dd/<entity>.md` chưa có `**Status**: Approved` (hook `require-approved-dd.sh` sẽ chặn).
+- Không sửa `specs/product.md`, `specs/architecture.md`. Nếu thiết kế sai hoặc thiếu: dừng, báo người điều phối, đi qua skill `change-request`.
+- Không sửa file ngoài phạm vi task; không "tiện tay" refactor.
+- Không tự đoán API hay cấu trúc dữ liệu; không đổi mã lỗi và thông báo ngoài bảng §5.3.
+- Không dùng `DateTime.Now` / `DateTime.Today` trong `Services/` và `Domain/` (FR-032): chỉ dùng `TimeProvider`.
+- Không tự khai "test đã pass" mà chưa chạy; không tự ghi `specs/review/` hay `specs/ut/`.
+- Không làm tính năng ngoài phạm vi.
+
+## Đầu ra
+- Bước 3: `specs/dd/<entity>.md`.
+- Bước 4: code + test + output chạy test thật (số test, kết quả).
+
+## Cổng
+- DD: người điều phối duyệt và đổi `Status` thành `Approved`.
+- Code + UT: test chạy xanh, có output làm bằng chứng → mở phiên Reviewer riêng.
+---
+name: add-entity
+description: Đưa một entity (book, member hoặc loan) qua Bước 3–7 của flow — DD, code + UT, Review, QA, nghiệm thu. Dừng ở từng cổng duyệt. Dùng lại cho cả 3 entity.
+---
+
+## Đầu vào
+
+```text
+$ARGUMENTS
+```
+
+Tên entity: `book`, `member` hoặc `loan`. Thiếu hoặc khác 3 giá trị này → hỏi lại, không đoán.
+
+## Điều kiện
+
+- `specs/product.md` (RD) và `specs/architecture.md` (BD) đã duyệt và commit (kiểm `specs/logs/journal.md`).
+- Entity trước trong thứ tự **Sách → Thành viên → Phiếu mượn** đã nghiệm thu (có dòng nghiệm thu trong nhật ký). Chưa thì dừng và nói rõ.
+- Đọc `specs/principles.md` và phần task của entity trong `specs/tasks.md`.
+
+## Các bước (dừng ở mỗi 🚦, chỉ đi tiếp khi người điều phối đồng ý)
+
+1. **DD** — làm theo vai `dev` (`.claude/agents/dev.md`): viết `specs/dd/<entity>.md`, dòng đầu `**Status**: Draft`. Có thứ tự kiểm tra luật, validate từng trường, tệp và test sẽ tạo.
+   🚦 Chờ người điều phối duyệt → đổi thành `**Status**: Approved` → ghi `specs/logs/journal.md` → commit. Chưa Approved thì hook chặn mọi bước code.
+2. **Code + UT** — theo vai `dev`, đúng các task của entity trong `specs/tasks.md`, đúng đường dẫn. Chạy `dotnet test` và `npm test` thật; dán output.
+   🚦 Test xanh (có output làm bằng chứng) → ghi nhật ký.
+3. **Review** — **không tự review trong phiên này.** Nhắc người điều phối mở phiên mới: `claude --settings .claude/settings.reviewer.json`, rồi gõ `/review-entity <entity>`. Chờ kết quả trong `specs/review/<entity>.md`.
+   - REQUEST CHANGES → quay lại bước 2 chỉ sửa các lỗi được nêu, rồi review lại (vòng mới trong cùng tệp).
+   - 🚦 APPROVE mới đi tiếp.
+4. **QA** — theo vai `qa`: ma trận kịch bản chấp nhận ↔ test, chạy coverage, ghi `specs/ut/<entity>.md` và `specs/ut/coverage/`.
+   🚦 Đủ test và coverage backend ≥ 80%.
+5. **Nghiệm thu** — người điều phối chạy Checkpoint của phase. Đồng ý → ghi nhật ký → commit.
+
+## Quy tắc
+
+- Mỗi cổng đạt hoặc trượt đều thêm một dòng vào `specs/logs/journal.md`: `YYYY-MM-DD | Bước/Cổng | PASS/FAIL/CHANGE | Lý do | Commit`.
+- Gặp lỗi thiết kế hoặc yêu cầu mới: dừng, chuyển sang skill `change-request`. Không sửa ngầm trong code.
+- AI làm sai (kể cả Dev sai): ghi nhật ký và sửa `.claude/agents/`, `.claude/skills/` hoặc `specs/principles.md` để lỗi không lặp lại.
+- Báo cáo cuối mỗi cổng: đã làm gì, lệnh đã chạy + kết quả, bước kế tiếp.
