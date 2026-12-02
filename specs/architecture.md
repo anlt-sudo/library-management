@@ -7,7 +7,7 @@
 
 ## 1. Summary
 
-Ứng dụng gồm hai phần chạy cục bộ. Backend là ASP.NET Core Web API (.NET 8), lưu dữ liệu trong PostgreSQL qua EF Core. PostgreSQL và backend chạy được bằng Docker Compose (backend cũng chạy được bằng `dotnet run` khi phát triển). Frontend là SPA React + TypeScript dựng bằng Vite, quản lý trạng thái bằng Redux Toolkit (RTK Query cho dữ liệu từ API). Giao diện theo bộ mẫu trong `specs/ui-templates/`. Toàn bộ luật nghiệp vụ (BR-01..BR-04, FR-004..FR-025) nằm trong lớp service của backend và được unit test trực tiếp. Ngày "hôm nay" lấy từ `TimeProvider` được inject, nên test thay được. Frontend chỉ hiển thị và gửi yêu cầu, không tự kiểm tra luật nghiệp vụ.
+Ứng dụng gồm hai phần chạy cục bộ. Backend là ASP.NET Core Web API (.NET 8), lưu dữ liệu trong PostgreSQL qua EF Core. PostgreSQL, backend và frontend chạy được bằng Docker Compose (backend cũng chạy được bằng `dotnet run`, frontend bằng `npm run dev` khi phát triển). Frontend là SPA React + TypeScript dựng bằng Vite, quản lý trạng thái bằng Redux Toolkit (RTK Query cho dữ liệu từ API). Giao diện theo bộ mẫu trong `specs/ui-templates/`. Toàn bộ luật nghiệp vụ (BR-01..BR-04, FR-004..FR-025) nằm trong lớp service của backend và được unit test trực tiếp. Ngày "hôm nay" lấy từ `TimeProvider` được inject, nên test thay được. Frontend chỉ hiển thị và gửi yêu cầu, không tự kiểm tra luật nghiệp vụ.
 
 ## 2. Stack
 
@@ -24,7 +24,7 @@
 | Auth | Không có | Ngoài phạm vi (product.md §7) | — |
 | Testing BE | xUnit + Testcontainers (PostgreSQL thật) + coverlet.msbuild (ngưỡng 80%) + ReportGenerator | xUnit là mẫu `dotnet new xunit` chính thức. Testcontainers tự bật một container PostgreSQL khi chạy test, nên test chạy trên đúng CSDL của app (ILIKE, index có điều kiện, kiểu `date`). coverlet.msbuild làm `dotnet test` **thất bại** khi coverage < 80%, nên ngưỡng được công cụ ép buộc | coverlet.collector — chỉ đo, không chặn khi dưới ngưỡng |
 | Testing FE | Vitest + React Testing Library | Chạy chung cấu hình Vite, không cần cấu hình Jest riêng | Jest — phải cấu hình thêm cho TS + Vite |
-| Hosting / deploy | Chạy cục bộ: `docker compose up -d` bật PostgreSQL (`db`) và backend (`api`, image build từ `library-management-be/Dockerfile`: `mcr.microsoft.com/dotnet/sdk:8.0` để publish, `mcr.microsoft.com/dotnet/aspnet:8.0` để chạy); frontend bằng `npm run dev`. Khi sửa code backend vẫn dùng được `docker compose up -d db` + `dotnet run` | Người dùng yêu cầu chạy backend bằng Docker Compose (updated 2026-12-01): người chấm chỉ cần Docker + Node để chạy app, không cần cài .NET SDK. Frontend vẫn chạy bằng Vite vì không có yêu cầu | Đóng gói cả FE vào compose — không có yêu cầu; chỉ đóng gói CSDL — lựa chọn trước đó, thay theo yêu cầu người dùng |
+| Hosting / deploy | Chạy cục bộ: `docker compose up -d` bật PostgreSQL (`db`), backend (`api`, image build từ `library-management-be/Dockerfile`: `mcr.microsoft.com/dotnet/sdk:8.0` để publish, `mcr.microsoft.com/dotnet/aspnet:8.0` để chạy) và frontend (`web`, image build từ `library-management-fe/Dockerfile`: `node:22-alpine` để `npm run build`, `nginx:alpine` phục vụ tệp tĩnh và proxy `/api`). Khi sửa code backend vẫn dùng được `docker compose up -d db` + `dotnet run`; khi sửa code frontend vẫn dùng được `npm run dev` | Người dùng yêu cầu chạy backend (updated 2026-12-01) rồi frontend (updated 2026-12-02) bằng Docker Compose: người chấm chỉ cần Docker để chạy cả app, không cần cài .NET SDK hay Node | Chỉ đóng gói CSDL, rồi CSDL + backend — các lựa chọn trước đó, thay theo yêu cầu người dùng; Vite dev server trong container — phải sửa `vite.config.ts` để proxy tới `api`, image nặng hơn |
 | Package manager | npm (FE), NuGet qua `dotnet` CLI (BE) | Đi kèm sẵn với Node và .NET SDK | pnpm/yarn — phải cài thêm |
 
 **Scaffold with**:
@@ -60,8 +60,8 @@ library-management/
 ├── CLAUDE.md                      # "See @AGENTS.md."
 ├── README.md                      # cài, chạy app, chạy test
 ├── .gitignore                     # có .env
-├── .env.example                   # POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_PORT
-├── docker-compose.yml             # dịch vụ db (PostgreSQL) và api (backend), xem §7
+├── .env.example                   # POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_PORT, API_PORT, WEB_PORT, TZ
+├── docker-compose.yml             # dịch vụ db (PostgreSQL), api (backend) và web (frontend), xem §7
 ├── .config/dotnet-tools.json      # reportgenerator (local tool)
 ├── .claude/                       # cấu hình công cụ (Bước 0 của flow)
 │   ├── settings.json              # permissions + hooks (luật ép buộc)
@@ -123,6 +123,9 @@ library-management/
 │       └── Api/                   # ApiTests (WebApplicationFactory: mã HTTP + dạng ApiResponse)
 └── library-management-fe/
     ├── package.json
+    ├── Dockerfile                 # image frontend cho dịch vụ web (build nhiều tầng: node:22-alpine → nginx:alpine)
+    ├── .dockerignore              # bỏ node_modules/, dist/, .env khỏi build context
+    ├── nginx.conf                 # phục vụ dist/, proxy /api → http://api:5080, fallback SPA về index.html
     ├── .env.example               # VITE_API_BASE_URL=/api
     ├── vite.config.ts             # proxy /api → http://localhost:5080; cấu hình vitest
     ├── index.html
@@ -405,13 +408,16 @@ Nguồn duy nhất trong code: `Errors/ErrorCodes.cs` (mã) và `Errors/ErrorMes
   - phiếu đủ 3 trạng thái, trong đó ≥ 1 phiếu quá hạn (FR-031) thuộc một thành viên khác (để demo BR-03);
   - 1 sách và 1 thành viên đã xoá mềm, có phiếu đã trả (để demo FR-009/016).
 - **Tìm kiếm**: `SearchAsync` dùng `EF.Functions.ILike` với `%từ khoá%` (không phân biệt hoa thường, kể cả chữ có dấu tiếng Việt) (FR-002, FR-011).
-- **Docker Compose** (updated 2026-12-01): `docker-compose.yml` ở gốc repo có hai dịch vụ, cùng bật bằng `docker compose up -d`:
+- **Docker Compose** (updated 2026-12-02): `docker-compose.yml` ở gốc repo có ba dịch vụ, cùng bật bằng `docker compose up -d`:
   - `db` — PostgreSQL. `EnsureCreated()` tạo bảng khi backend khởi động lần đầu. Muốn xoá sạch dữ liệu thì chạy `docker compose down -v` để xoá volume.
   - `api` — backend, build từ `library-management-be/Dockerfile`; chỉ khởi động khi `db` đã `healthy`. Chuỗi kết nối truyền bằng biến `ConnectionStrings__Library` trỏ tới `Host=db` (tên dịch vụ trong mạng compose), dùng cùng các biến `POSTGRES_*`. Container chạy môi trường `Production` nên không đọc `appsettings.Development.json`. Lắng nghe cổng 5080 trong container (`ASPNETCORE_HTTP_PORTS=5080`), mở ra máy ở `${API_PORT:-5080}`, nên proxy Vite và `curl localhost:5080` không phải đổi.
   - **"Hôm nay" trong container**: image mặc định chạy giờ UTC, khiến ngày bị lùi 1 ngày trong khoảng 0:00–7:00 giờ Việt Nam. Vì vậy `api` đặt `TZ=${TZ:-Asia/Ho_Chi_Minh}`, và `TimeProvider.System` lấy giờ địa phương theo biến này.
-  - Chỉ chạy một trong hai: `api` trong compose **hoặc** `dotnet run` trên máy, vì cả hai dùng cổng 5080. Khi sửa code backend thì `docker compose up -d db` rồi `dotnet run`. Sau khi sửa code mà muốn chạy bằng compose thì `docker compose up -d --build api`.
+  - `web` — frontend, build từ `library-management-fe/Dockerfile`; khởi động sau `api` (`depends_on: api`, không chờ healthcheck vì nginx chỉ proxy, lỗi nối sẽ hiện qua `ErrorBanner`). Nginx lắng nghe cổng 80 trong container, mở ra máy ở `${WEB_PORT:-8080}`, nên không trùng `npm run dev` (5173) và hai cách chạy được song song. `VITE_API_BASE_URL` giữ mặc định `/api` lúc build; `nginx.conf` chuyển `/api/` tới `http://api:5080` (tên dịch vụ trong mạng compose), nên trình duyệt chỉ gọi cùng origin, không cần CORS, không sửa code FE. Đường dẫn khác không có tệp tĩnh thì trả `index.html` (`try_files $uri /index.html`) để React Router xử lý khi tải lại `/members`, `/loans`.
+  - Chỉ chạy một trong hai: `api` trong compose **hoặc** `dotnet run` trên máy, vì cả hai dùng cổng 5080. Khi sửa code backend thì `docker compose up -d db` rồi `dotnet run`. Sau khi sửa code mà muốn chạy bằng compose thì `docker compose up -d --build api` (frontend: `docker compose up -d --build web`).
 
   `library-management-be/Dockerfile` build hai tầng: tầng `build` (`mcr.microsoft.com/dotnet/sdk:8.0`) copy `src/Library.Api/*.csproj` → `dotnet restore` → copy mã nguồn → `dotnet publish -c Release -o /app`; tầng chạy (`mcr.microsoft.com/dotnet/aspnet:8.0`) chỉ copy `/app` và chạy `dotnet Library.Api.dll`. `.dockerignore` loại `bin/`, `obj/`, `tests/`, `TestResults/`.
+
+  `library-management-fe/Dockerfile` build hai tầng: tầng `build` (`node:22-alpine`, khớp Node 22 đang dùng khi phát triển) copy `package.json` + `package-lock.json` → `npm ci` → copy mã nguồn → `npm run build`; tầng chạy (`nginx:alpine`) copy `nginx.conf` vào `/etc/nginx/conf.d/default.conf` và `dist/` vào `/usr/share/nginx/html`. `.dockerignore` loại `node_modules/`, `dist/`, `.env`.
 
   ```yaml
   services:
@@ -445,11 +451,19 @@ Nguồn duy nhất trong code: `Errors/ErrorCodes.cs` (mã) và `Errors/ErrorMes
       ports:
         - "${API_PORT:-5080}:5080"
 
+    web:
+      build: ./library-management-fe
+      container_name: library-web
+      depends_on:
+        - api
+      ports:
+        - "${WEB_PORT:-8080}:80"
+
   volumes:
     library-pgdata:
   ```
 
-  Chuỗi kết nối từ máy (khi `dotnet run`): `Host=localhost;Port=5432;Database=library;Username=library;Password=library_dev`. Từ container `api`: như trên nhưng `Host=db`. `.env.example` có thêm `API_PORT=5080` và `TZ=Asia/Ho_Chi_Minh`.
+  Chuỗi kết nối từ máy (khi `dotnet run`): `Host=localhost;Port=5432;Database=library;Username=library;Password=library_dev`. Từ container `api`: như trên nhưng `Host=db`. `.env.example` có thêm `API_PORT=5080`, `WEB_PORT=8080` và `TZ=Asia/Ho_Chi_Minh`.
 - **Performance**: không có yêu cầu riêng; dữ liệu cỡ vài trăm bản ghi.
 
 ## 8. Testing Strategy
@@ -463,12 +477,12 @@ Nguồn duy nhất trong code: `Errors/ErrorCodes.cs` (mã) và `Errors/ErrorMes
 ## 9. Run & Verify
 
 ```bash
-# Yêu cầu: Docker (có Docker Compose), Node 20 LTS trở lên; .NET 8 SDK chỉ cần khi chạy backend bằng dotnet hoặc chạy test
+# Yêu cầu: Docker (có Docker Compose); Node 20 LTS trở lên chỉ cần khi chạy frontend bằng npm hoặc chạy test FE; .NET 8 SDK chỉ cần khi chạy backend bằng dotnet hoặc chạy test BE
 
 cp .env.example .env                            # tuỳ chọn: đổi mật khẩu/cổng/múi giờ
 
-# Cách 1 — Database + backend bằng Docker Compose
-docker compose up -d --build                    # db ở localhost:5432, api ở http://localhost:5080
+# Cách 1 — cả app bằng Docker Compose
+docker compose up -d --build                    # db ở localhost:5432, api ở http://localhost:5080, web ở http://localhost:8080
 
 # Cách 2 — khi sửa code backend: chỉ database trong Docker, backend chạy bằng dotnet
 docker compose up -d db                         # PostgreSQL ở localhost:5432
@@ -477,7 +491,7 @@ cd library-management-be
 dotnet restore
 dotnet run --project src/Library.Api            # http://localhost:5080
 
-# Frontend (terminal khác)
+# Frontend khi sửa code (terminal khác; dùng cùng api của cách 1 hoặc cách 2)
 cd library-management-fe
 npm install
 npm run dev                                     # http://localhost:5173
@@ -494,7 +508,8 @@ npm test
 ```
 
 Expected:
-- `docker compose ps` cho thấy `library-db` ở trạng thái `healthy` và `library-api` đang chạy (cách 1).
+- `docker compose ps` cho thấy `library-db` ở trạng thái `healthy`, `library-api` và `library-web` đang chạy (cách 1).
+- Mở `http://localhost:8080` (cách 1) thấy cùng giao diện và dữ liệu như qua Vite; tải lại trang ở `/loans` vẫn hiện màn hình Phiếu mượn; `curl localhost:8080/api/health` trả cùng kết quả như cổng 5080.
 - `GET http://localhost:5080/api/health` trả `{"success":true,"data":{"status":"ok"},"error":null}`.
 - Mở `http://localhost:5173` thấy sidebar Sách / Thành viên / Phiếu mượn với dữ liệu seed, bố cục giống `specs/ui-templates/`; tab Quá hạn có ít nhất 1 phiếu tô đỏ.
 - `dotnet test` xanh, in bảng coverage ≥ 80%; `specs/ut/coverage/index.html` mở được.
@@ -504,7 +519,7 @@ Expected:
 | Principle | Status | Note |
 |-----------|--------|------|
 | 1. Tài liệu đi trước code | ✅ | BD này viết sau RD đã commit; DD từng entity nằm ở `specs/dd/`, tách khỏi tệp này |
-| 2. Đúng phạm vi, không tự thêm | ✅ | Không có auth, phạt, gia hạn, đặt trước; không thêm thư viện UI, migrations. Từ mẫu UI chỉ lấy phần phục vụ US1–US4; bỏ dashboard, biểu đồ, thẻ thống kê, thông báo (§5.2). Docker dùng cho CSDL và backend theo yêu cầu người dùng; frontend không đóng gói vì không có yêu cầu |
+| 2. Đúng phạm vi, không tự thêm | ✅ | Không có auth, phạt, gia hạn, đặt trước; không thêm thư viện UI, migrations. Từ mẫu UI chỉ lấy phần phục vụ US1–US4; bỏ dashboard, biểu đồ, thẻ thống kê, thông báo (§5.2). Docker dùng cho CSDL, backend và frontend theo yêu cầu người dùng (updated 2026-12-02) |
 | 3. Lát cắt dọc theo entity | ✅ | Mỗi entity có đủ bộ Controller / Service / Repository ở BE và `features/*` ở FE; làm lần lượt Sách → Thành viên → Phiếu mượn |
 | 4. Code khớp thiết kế, sửa đúng chỗ | ✅ | API, DTO, `ApiResponse` và bảng mã lỗi chốt ở §5; interface service/repository chốt ở §3.1; mã lỗi và thông báo có một nguồn duy nhất trong `Errors/` |
 | 5. Test luật nghiệp vụ, kiểm chứng bằng chạy thật | ✅ | `TimeProvider` + `FakeTimeProvider`; test chạy trên PostgreSQL thật (Testcontainers); ngưỡng 80% do coverlet ép buộc; quy ước tên test có mã |
@@ -536,6 +551,7 @@ Expected:
 - 2026-12-01 **Phase 3: test API truyền chuỗi kết nối bằng `UseSetting`, không bằng `ConfigureAppConfiguration`** — `Program.cs` đọc `ConnectionStrings:Library` trước `builder.Build()`; với minimal hosting, cấu hình thêm bằng `ConfigureAppConfiguration` chỉ có hiệu lực sau `Build`, khiến test chạy nhầm trên DB dev (xem journal) (alternatives: đọc chuỗi kết nối trong lambda của `AddDbContext` — sửa code app chỉ vì test).
 - 2026-12-01 **Phase 3: `test-setup.ts` thay `Request` bằng bản ghép URL tương đối với `location.origin`** — `Request` của Node không nhận `/api/...` như trình duyệt, nên test trang gọi API qua RTK Query không chạy được (alternatives: đặt `VITE_API_BASE_URL` tuyệt đối khi test — khác cấu hình thật). Lớp CSS mới cho bảng/form (`.toolbar`, `.card`, `.table`, `.input`, `.form-grid`, `.btn--sm`, `.btn--outline-danger`) dùng các biến ở §5.2.
 - 2026-12-01 **Backend chạy được bằng Docker Compose (dịch vụ `api`, bật mặc định cùng `db`)** — yêu cầu thay đổi của người điều phối; thay quyết định "chỉ đóng gói CSDL" ở §2. Thêm `library-management-be/Dockerfile` (sdk:8.0 → aspnet:8.0), `.dockerignore`, biến `API_PORT`, `TZ` trong `.env.example`. `TZ=Asia/Ho_Chi_Minh` để "hôm nay" (FR-032) trong container khớp giờ Việt Nam. Vẫn giữ cách `dotnet run` cho lúc sửa code (alternatives: đặt `api` trong profile riêng — người điều phối chọn bật mặc định; đóng gói cả frontend — không có yêu cầu).
+- 2026-12-02 **Frontend chạy được bằng Docker Compose (dịch vụ `web`, bật mặc định cùng `db`, `api`)** — yêu cầu thay đổi của người điều phối; thay quyết định "frontend chạy bằng Vite, không đóng gói" ở §2. Build tĩnh bằng `node:22-alpine`, phục vụ bằng `nginx:alpine`; nginx proxy `/api` tới `api:5080` nên giữ `VITE_API_BASE_URL=/api`, không sửa code FE. Cổng `${WEB_PORT:-8080}` để chạy song song được với `npm run dev`. Thêm `library-management-fe/Dockerfile`, `.dockerignore`, `nginx.conf`, biến `WEB_PORT` trong `.env.example` (alternatives: Vite dev server trong container — phải sửa `vite.config.ts`; cổng 5173 — trùng `npm run dev`; đặt `web` trong profile riêng — người điều phối chọn bật mặc định).
 
 ## 12. Risks & Open Questions
 
