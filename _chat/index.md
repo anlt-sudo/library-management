@@ -1,6 +1,6 @@
 # Chat log — danh mục phiên
 
-Sinh bởi `export_chat.py`. Bản gốc không chỉnh sửa nằm trong `raw/`.
+Sinh bởi `export_chat.py`. Bản gốc không chỉnh sửa nằm trong `raw/` (`raw/noflow/` là phiên "không flow" ở `~/library-noflow`).
 
 | # | Bắt đầu (giờ VN) | Tệp | Phiên | Nội dung |
 |---|---|---|---|---|
@@ -19,6 +19,15 @@ Sinh bởi `export_chat.py`. Bản gốc không chỉnh sửa nằm trong `raw/`
 | 13 | 2026-12-02 10:34 | [2026-12-02_04_dev.md](2026-12-02_04_dev.md) | `b8e2b515-d3bb-4bc4-9b1a-20ca9ce539b0` | lite-build phase 6 |
 | 14 | 2026-12-02 11:13 | [2026-12-02_05_change-request.md](2026-12-02_05_change-request.md) | `7e3423a2-c97d-49cc-95d4-f5cfa1fcb184` | /change-request |
 | 15 | 2026-12-02 11:15 | [2026-12-02_06_dev.md](2026-12-02_06_dev.md) | `279baf5d-a1b1-4c45-9c30-a05a18e3d939` | lite-build phase 7 |
-| 16 | 2026-12-02 13:05 | [2026-12-02_07_dev.md](2026-12-02_07_dev.md) | `5312bd19-342a-46ab-8945-e440b4d3c2cf` | Sửa lỗi theo log được dán vào |
-| 17 | 2026-12-02 13:38 | [2026-12-02_08_change-request.md](2026-12-02_08_change-request.md) | `9d50fe6c-35ee-4b2f-8c80-23b4fff1bcff` | /change-request |
-| 18 | 2026-12-02 15:56 | [2026-12-02_09_logs.md](2026-12-02_09_logs.md) | `ddc4ad39-1ada-40af-9657-a9920e98f877` | Kiểm tra và export chat log |
+| 16 | 2026-12-02 12:02 | [noflow_2026-12-02_01_build.md](noflow_2026-12-02_01_build.md) | `5a965877-5716-403d-83f8-11e208437a0f` | Không flow: một câu giao, AI tự làm toàn bộ |
+| 17 | 2026-12-02 13:05 | [2026-12-02_07_dev.md](2026-12-02_07_dev.md) | `5312bd19-342a-46ab-8945-e440b4d3c2cf` | Sửa lỗi theo log được dán vào |
+| 18 | 2026-12-02 13:19 | [noflow_2026-12-02_02_fix.md](noflow_2026-12-02_02_fix.md) | `1355f39b-1fbd-4d27-9b3d-9c5ca66a1962` | Không flow: người điều phối nhờ sửa lỗi container api (12-02) và thêm coverlet (12-03) |
+| 19 | 2026-12-02 13:38 | [2026-12-02_08_change-request.md](2026-12-02_08_change-request.md) | `9d50fe6c-35ee-4b2f-8c80-23b4fff1bcff` | /change-request |
+| 20 | 2026-12-02 15:56 | [2026-12-02_09_logs.md](2026-12-02_09_logs.md) | `ddc4ad39-1ada-40af-9657-a9920e98f877` | Kiểm tra và export chat log |
+| 21 | 2026-12-02 17:19 | [2026-12-02_10_qa-questions.md](2026-12-02_10_qa-questions.md) | `13f23c4b-f12d-4675-bd5a-a8619d89329d` | Soạn câu hỏi làm rõ RD từ đề bài (chỉ hỏi đáp, không sửa code) |
+| 22 | 2026-12-03 08:24 | [2026-12-03_01_qa-questions.md](2026-12-03_01_qa-questions.md) | `cbb00c9c-a632-4400-933a-280e01aa303f` | Soạn câu hỏi gửi người ra đề từ product.md (chỉ hỏi đáp) |
+| 23 | 2026-12-03 08:36 | [2026-12-03_02_qa-questions.md](2026-12-03_02_qa-questions.md) | `3a5613bd-ad0e-48f3-8264-ad8cfd04045d` | Soạn câu hỏi nghiệp vụ và thang chấm điểm (chỉ hỏi đáp) |
+| 24 | 2026-12-03 10:17 | [2026-12-03_03_submission.md](2026-12-03_03_submission.md) | `603910b2-5e01-4833-ab9b-96d43ef5782d` | Hướng dẫn nộp bài, đo so sánh không flow / có flow (evaluation.md) |
+| 25 | 2026-12-03 16:30 | [2026-12-03_04_deliverables.md](2026-12-03_04_deliverables.md) | `93ef01ac-d5e9-463d-a74b-92b05ac96095` | Cập nhật thư mục kết quả: README, _chat/, comparison, journal |
+
+Tổng: 25 tệp, trong đó 0 transcript subagent.

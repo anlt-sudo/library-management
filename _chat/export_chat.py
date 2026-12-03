@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Export toàn bộ chat log Claude Code của dự án vào specs/logs/chat/.
+"""Export toàn bộ chat log Claude Code của dự án vào _chat/.
 
-- raw/      : bản gốc .jsonl + thư mục tool-results, chép nguyên byte (không cắt xóa).
+- raw/      : bản gốc .jsonl + thư mục tool-results + subagents, chép nguyên byte (không cắt xóa).
 - <tên>.md  : bản đọc được, sinh tự động từ .jsonl (không sửa tay).
 - index.md  : bảng ánh xạ phiên ↔ tệp ↔ vai.
 
-Chạy lại trước khi nộp:  python3 specs/logs/chat/export_chat.py
+Nguồn gồm dự án này và phiên "không flow" ở ~/library-noflow (phục vụ so sánh).
+Subagent (nếu có) nằm ở <phiên>/subagents/*.jsonl và được export thành tệp riêng.
+
+Chạy lại trước khi nộp:  python3 _chat/export_chat.py
 """
 import json
 import shutil
@@ -14,7 +17,12 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-SRC = Path.home() / ".claude/projects/-Users-anlt-du3-ai-library-management"
+PROJECTS = Path.home() / ".claude/projects"
+# (thư mục nguồn, thư mục con trong raw/ — "" là gốc raw/)
+SOURCES = [
+    (PROJECTS / "-Users-anlt-du3-ai-library-management", ""),
+    (PROJECTS / "-Users-anlt-library-noflow", "noflow"),
+]
 OUT = Path(__file__).resolve().parent
 TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
@@ -38,6 +46,14 @@ SESSIONS = {
     "5312bd19": ("2026-12-02_07_dev", "Sửa lỗi theo log được dán vào"),
     "9d50fe6c": ("2026-12-02_08_change-request", "/change-request"),
     "ddc4ad39": ("2026-12-02_09_logs", "Kiểm tra và export chat log"),
+    "13f23c4b": ("2026-12-02_10_qa-questions", "Soạn câu hỏi làm rõ RD từ đề bài (chỉ hỏi đáp, không sửa code)"),
+    "cbb00c9c": ("2026-12-03_01_qa-questions", "Soạn câu hỏi gửi người ra đề từ product.md (chỉ hỏi đáp)"),
+    "3a5613bd": ("2026-12-03_02_qa-questions", "Soạn câu hỏi nghiệp vụ và thang chấm điểm (chỉ hỏi đáp)"),
+    "603910b2": ("2026-12-03_03_submission", "Hướng dẫn nộp bài, đo so sánh không flow / có flow (evaluation.md)"),
+    "93ef01ac": ("2026-12-03_04_deliverables", "Cập nhật thư mục kết quả: README, _chat/, comparison, journal"),
+    # Phiên "không flow" (thư mục ~/library-noflow, ngoài repo)
+    "5a965877": ("noflow_2026-12-02_01_build", "Không flow: một câu giao, AI tự làm toàn bộ"),
+    "1355f39b": ("noflow_2026-12-02_02_fix", "Không flow: người điều phối nhờ sửa lỗi container api (12-02) và thêm coverlet (12-03)"),
 }
 
 
@@ -110,41 +126,61 @@ def render(path):
     return lines, start, end
 
 
+def export(path, name, desc, raw_rel, rows):
+    lines, start, end = render(path)
+    header = (
+        f"# Chat log {name}\n\n"
+        f"- Phiên: `{path.stem}`\n- Nội dung: {desc}\n"
+        f"- Thời gian: {start:%Y-%m-%d %H:%M} → {end:%Y-%m-%d %H:%M} (giờ VN)\n"
+        f"- Bản gốc: [{raw_rel}]({raw_rel})\n"
+        f"- Sinh tự động bởi `export_chat.py`, không sửa tay.\n"
+    )
+    (OUT / f"{name}.md").write_text(header + "\n\n" + "\n\n".join(lines) + "\n", encoding="utf-8")
+    rows.append((start, name, path.stem, desc))
+
+
 def main():
-    raw_dir = OUT / "raw"
-    raw_dir.mkdir(exist_ok=True)
-    rows, unknown = [], []
-    for f in sorted(SRC.glob("*.jsonl")):
-        sid = f.stem
-        lines, start, end = render(f)
-        name, desc = SESSIONS.get(sid[:8], (None, "Chưa phân loại"))
-        if name is None:
-            name = f"{start:%Y-%m-%d}_xx_{sid[:8]}"
-            unknown.append(name)
+    rows, unknown, subagents = [], [], 0
+    for src, sub in SOURCES:
+        if not src.is_dir():
+            print(f"Không thấy thư mục nguồn {src}", file=sys.stderr)
+            continue
+        raw_dir = OUT / "raw" / sub
+        raw_dir.mkdir(parents=True, exist_ok=True)
+        for f in sorted(src.glob("*.jsonl")):
+            sid = f.stem
+            start = render(f)[1]
+            if start is None:  # phiên rỗng, không có tin nhắn
+                continue
+            name, desc = SESSIONS.get(sid[:8], (None, "Chưa phân loại"))
+            if name is None:
+                name = f"{start:%Y-%m-%d}_xx_{sid[:8]}"
+                unknown.append(name)
 
-        shutil.copy2(f, raw_dir / f.name)
-        if (SRC / sid).is_dir():
-            shutil.copytree(SRC / sid, raw_dir / sid, dirs_exist_ok=True)
+            shutil.copy2(f, raw_dir / f.name)
+            if (src / sid).is_dir():
+                shutil.copytree(src / sid, raw_dir / sid, dirs_exist_ok=True)
+            raw_rel = f"raw/{sub + '/' if sub else ''}{f.name}"
+            export(f, name, desc, raw_rel, rows)
 
-        header = (
-            f"# Chat log {name}\n\n"
-            f"- Phiên: `{sid}`\n- Nội dung: {desc}\n"
-            f"- Thời gian: {start:%Y-%m-%d %H:%M} → {end:%Y-%m-%d %H:%M} (giờ VN)\n"
-            f"- Bản gốc: [raw/{f.name}](raw/{f.name})\n"
-            f"- Sinh tự động bởi `export_chat.py`, không sửa tay.\n"
-        )
-        (OUT / f"{name}.md").write_text(header + "\n\n" + "\n\n".join(lines) + "\n", encoding="utf-8")
-        rows.append((start, name, sid, desc))
+            for sa in sorted((src / sid / "subagents").glob("*.jsonl")):
+                if render(sa)[1] is None:
+                    continue
+                subagents += 1
+                sa_rel = f"raw/{sub + '/' if sub else ''}{sid}/subagents/{sa.name}"
+                export(sa, f"{name}_sub-{sa.stem}", f"Subagent của {name}", sa_rel, rows)
 
     rows.sort()
     index = ["# Chat log — danh mục phiên", "",
-             "Sinh bởi `export_chat.py`. Bản gốc không chỉnh sửa nằm trong `raw/`.", "",
+             "Sinh bởi `export_chat.py`. Bản gốc không chỉnh sửa nằm trong `raw/` "
+             "(`raw/noflow/` là phiên \"không flow\" ở `~/library-noflow`).", "",
              "| # | Bắt đầu (giờ VN) | Tệp | Phiên | Nội dung |", "|---|---|---|---|---|"]
     for i, (start, name, sid, desc) in enumerate(rows, 1):
         index.append(f"| {i} | {start:%Y-%m-%d %H:%M} | [{name}.md]({name}.md) | `{sid}` | {desc} |")
+    index += ["", f"Tổng: {len(rows)} tệp, trong đó {subagents} transcript subagent."]
     (OUT / "index.md").write_text("\n".join(index) + "\n", encoding="utf-8")
 
-    print(f"Đã export {len(rows)} phiên vào {OUT}")
+    print(f"Đã export {len(rows)} tệp ({subagents} subagent) vào {OUT}")
     if unknown:
         print("Phiên chưa phân loại (thêm vào SESSIONS):", ", ".join(unknown), file=sys.stderr)
 

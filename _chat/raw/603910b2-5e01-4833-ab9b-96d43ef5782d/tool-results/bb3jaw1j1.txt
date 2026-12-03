@@ -1,0 +1,279 @@
+# Thư viện Sách Mini
+
+Ứng dụng web quản lý thư viện nhỏ: sách, thành viên, phiếu mượn/trả và theo dõi phiếu quá hạn. Backend .NET 8 + PostgreSQL, frontend React + TypeScript.
+
+Tài liệu thiết kế nằm trong [`specs/`](specs/): yêu cầu ([product.md](specs/product.md)), thiết kế ([architecture.md](specs/architecture.md)), DD từng entity ([dd/](specs/dd/)). Cách làm việc với AI: [specs/README.md](specs/README.md).
+
+## Yêu cầu
+
+| Công cụ | Phiên bản | Dùng để |
+|---------|-----------|---------|
+| Docker (có Docker Compose) | bản mới | Chạy cả app (PostgreSQL, backend, frontend); test backend (Testcontainers) |
+| Node.js | 20 LTS trở lên | Chỉ khi chạy frontend bằng `npm run dev` hoặc chạy test frontend |
+| .NET SDK | 8.0 | Chỉ khi chạy backend bằng `dotnet run` hoặc chạy test backend |
+
+## Cài và chạy
+
+```bash
+git clone <repo> library-management && cd library-management
+cp .env.example .env            # tuỳ chọn: đổi mật khẩu, cổng, múi giờ
+```
+
+Chạy cả app bằng Docker Compose (chỉ cần Docker):
+
+```bash
+docker compose up -d --build    # db ở localhost:5432, api ở http://localhost:5080, web ở http://localhost:8080
+docker compose ps               # library-db: healthy, library-api và library-web: running
+curl http://localhost:8080/api/health
+# {"success":true,"data":{"status":"ok"},"error":null}
+```
+
+Mở http://localhost:8080. Có 3 màn hình: **Sách**, **Thành viên**, **Phiếu mượn**.
+
+Lần khởi động đầu, backend tự tạo bảng và dữ liệu mẫu: khoảng 10 sách, 6 thành viên, phiếu ở cả 3 trạng thái (có phiếu quá hạn).
+
+### Khi sửa code frontend
+
+Chạy Vite dev server (terminal khác). Cổng 5173 không trùng container `web` (8080), nên chạy song song được:
+
+```bash
+cd library-management-fe
+npm install
+npm run dev                     # http://localhost:5173 (proxy /api → :5080)
+```
+
+Sau khi sửa, muốn chạy lại bằng compose thì dùng `docker compose up -d --build web`.
+
+### Khi sửa code backend
+
+Chạy backend bằng `dotnet` thay cho container `api`. Cả hai dùng cổng 5080, nên chỉ chạy một trong hai:
+
+```bash
+docker compose up -d db         # chỉ PostgreSQL
+docker compose stop api         # nếu api đang chạy
+cd library-management-be
+dotnet run --project src/Library.Api
+```
+
+Sau khi sửa, muốn chạy lại bằng compose thì dùng `docker compose up -d --build api`.
+
+## Chạy test
+
+**Backend** (cần Docker đang chạy; Testcontainers tự bật một PostgreSQL riêng, không đụng DB dev):
+
+```bash
+cd library-management-be
+dotnet test                     # chạy nhanh
+dotnet format --verify-no-changes
+```
+
+**Coverage backend** (lệnh thất bại nếu line coverage < 80%):
+
+```bash
+cd library-management-be
+dotnet test /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:Threshold=80 /p:ThresholdType=line
+dotnet tool restore
+dotnet reportgenerator -reports:tests/Library.Tests/coverage.cobertura.xml -targetdir:../specs/ut/coverage "-reporttypes:Html;TextSummary"
+```
+
+Báo cáo HTML: [`specs/ut/coverage/index.html`](specs/ut/coverage/index.html). Ma trận kịch bản ↔ test của từng entity: [`specs/ut/`](specs/ut/).
+
+**Frontend**:
+
+```bash
+cd library-management-fe
+npm test                        # Vitest
+npm run lint                    # oxlint
+npm run build                   # kiểm kiểu + build
+```
+
+## Xoá dữ liệu
+
+```bash
+docker compose down -v          # dừng container và xoá volume dữ liệu
+docker compose up -d --build    # chạy lại: DB trống nên dữ liệu mẫu được tạo lại
+```
+
+Dữ liệu mẫu tính ngày lùi từ hôm nay, nên sau khi tạo lại vẫn luôn có phiếu quá hạn.
+
+## Cấu hình
+
+Các biến trong `.env` (mẫu ở [`.env.example`](.env.example)):
+
+| Biến | Mặc định | Ý nghĩa |
+|------|----------|---------|
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | `library`, `library`, `library_dev` | Database của container `db` |
+| `POSTGRES_PORT` | `5432` | Cổng PostgreSQL mở ra máy |
+| `API_PORT` | `5080` | Cổng backend mở ra máy |
+| `WEB_PORT` | `8080` | Cổng frontend (container `web`) mở ra máy |
+| `TZ` | `Asia/Ho_Chi_Minh` | Múi giờ backend dùng để tính "hôm nay" |
+
+Frontend đọc địa chỉ API từ `VITE_API_BASE_URL` (mặc định `/api`).
+=== LOGS README ===
+# Chat log
+
+Export toàn bộ thread chat của **mọi phiên** làm việc với AI, không cắt xóa, khi nộp bài.
+
+- `raw/`: bản gốc Claude Code ghi ở `~/.claude/projects/-Users-anlt-du3-ai-library-management/` (`<phiên>.jsonl` và thư mục `tool-results/`), chép nguyên byte.
+- `YYYY-MM-DD_<số phiên>_<vai>.md`: bản đọc được, sinh tự động từ `raw/` bằng `export_chat.py` (vd. `2026-12-01_06_dev.md`, `2026-12-02_01_reviewer.md`).
+- `index.md`: danh mục phiên ↔ tệp ↔ nội dung, để đối chiếu với nhật ký.
+- Phiên Reviewer luôn là tệp riêng để chứng minh tách khỏi phiên Dev.
+- Cách export: `python3 specs/logs/chat/export_chat.py`. Chạy lại trước khi nộp; phiên mới thì thêm vào `SESSIONS` trong script. Không sửa tay tệp export.
+- Nhật ký (`../journal.md`) phải khớp với chat log; không khớp thì bị giới hạn điểm.
+=== CHAT index ===
+# Chat log — danh mục phiên
+
+Sinh bởi `export_chat.py`. Bản gốc không chỉnh sửa nằm trong `raw/`.
+
+| # | Bắt đầu (giờ VN) | Tệp | Phiên | Nội dung |
+|---|---|---|---|---|
+| 1 | 2026-11-30 13:29 | [2026-11-30_01_setup.md](2026-11-30_01_setup.md) | `64c75c4e-b8e6-4745-8ab4-89bbd312a081` | Thiết lập thư mục .ai / quy trình |
+| 2 | 2026-12-01 09:12 | [2026-12-01_01_ba-architect.md](2026-12-01_01_ba-architect.md) | `c12e93c8-a86e-489a-b612-02a6a84f6694` | /lite-init, viết RD/BD |
+| 3 | 2026-12-01 10:37 | [2026-12-01_02_hook-test.md](2026-12-01_02_hook-test.md) | `08803fe1-8e52-4895-b84f-841aef197b17` | Thử hook chặn ghi tệp |
+| 4 | 2026-12-01 10:38 | [2026-12-01_03_hook-test.md](2026-12-01_03_hook-test.md) | `c1cbd522-3036-447b-a901-6912bbad3d6b` | Thử hook chặn ghi tệp |
+| 5 | 2026-12-01 10:39 | [2026-12-01_04_hook-test.md](2026-12-01_04_hook-test.md) | `846748e1-4afe-4fa1-92d9-3c61a1612e54` | Thử hook chặn ghi tệp |
+| 6 | 2026-12-01 10:39 | [2026-12-01_05_hook-test.md](2026-12-01_05_hook-test.md) | `8aaa5171-1c87-4145-b203-e6b0acf04824` | Thử hook chặn ghi tệp |
+| 7 | 2026-12-01 10:48 | [2026-12-01_06_dev.md](2026-12-01_06_dev.md) | `0d1acb71-3796-4599-8dae-def7701a8f3d` | lite-build phase 1 |
+| 8 | 2026-12-01 15:35 | [2026-12-01_07_dev.md](2026-12-01_07_dev.md) | `99917c42-4a3f-4442-a4c0-6c962e1d0681` | lite-build phase 2 |
+| 9 | 2026-12-01 15:37 | [2026-12-01_08_dev.md](2026-12-01_08_dev.md) | `ce5d7e6d-27b0-4f25-8135-8097197e867e` | lite-build phase 3 |
+| 10 | 2026-12-02 08:21 | [2026-12-02_01_reviewer.md](2026-12-02_01_reviewer.md) | `6084a469-9f06-4abc-b6e9-367bd5775373` | /review-entity |
+| 11 | 2026-12-02 08:59 | [2026-12-02_02_dev.md](2026-12-02_02_dev.md) | `015760e1-eca2-43cb-aced-4cfd7e8a87b0` | T084–T085 |
+| 12 | 2026-12-02 10:09 | [2026-12-02_03_dev.md](2026-12-02_03_dev.md) | `2f6ca341-9acf-4e1c-b390-2b6315916b42` | lite-build phase 5 |
+| 13 | 2026-12-02 10:34 | [2026-12-02_04_dev.md](2026-12-02_04_dev.md) | `b8e2b515-d3bb-4bc4-9b1a-20ca9ce539b0` | lite-build phase 6 |
+| 14 | 2026-12-02 11:13 | [2026-12-02_05_change-request.md](2026-12-02_05_change-request.md) | `7e3423a2-c97d-49cc-95d4-f5cfa1fcb184` | /change-request |
+| 15 | 2026-12-02 11:15 | [2026-12-02_06_dev.md](2026-12-02_06_dev.md) | `279baf5d-a1b1-4c45-9c30-a05a18e3d939` | lite-build phase 7 |
+| 16 | 2026-12-02 13:05 | [2026-12-02_07_dev.md](2026-12-02_07_dev.md) | `5312bd19-342a-46ab-8945-e440b4d3c2cf` | Sửa lỗi theo log được dán vào |
+| 17 | 2026-12-02 13:38 | [2026-12-02_08_change-request.md](2026-12-02_08_change-request.md) | `9d50fe6c-35ee-4b2f-8c80-23b4fff1bcff` | /change-request |
+| 18 | 2026-12-02 15:56 | [2026-12-02_09_logs.md](2026-12-02_09_logs.md) | `ddc4ad39-1ada-40af-9657-a9920e98f877` | Kiểm tra và export chat log |
+=== JOURNAL head ===
+# Nhật ký
+
+Mỗi cổng duyệt, mỗi lần AI làm sai và mỗi thay đổi yêu cầu có một dòng. Người điều phối chịu trách nhiệm ghi (AI ghi theo yêu cầu).
+
+Mẫu: `YYYY-MM-DD | Bước/Cổng | Kết quả (PASS/FAIL/CHANGE) | Lý do | Commit`
+
+## Cổng duyệt và thay đổi
+
+| Ngày | Bước / Cổng | Kết quả | Lý do | Commit |
+|------|-------------|---------|-------|--------|
+| 2026-12-01 | Bước 0 — `/lite-init`: principles v1.0.0 | PASS | Tạo bộ luật 6 nguyên tắc từ đề bài | b5d8be1 |
+| 2026-12-01 | Bước 0 — `/lite-init` chạy lại: principles v1.1.0 | PASS | Bổ sung: RD/BD/DD tách tệp, mọi vai đọc principles, tài liệu trong `specs/`; xoá thư mục `.claude/` mẫu cũ để dùng `specs/` | b5d8be1 |
+| 2026-12-01 | Bước 1 — RD (`specs/product.md`) | PASS | Duyệt sau khi trả lời 5 câu làm rõ (Q1 C, Q2 A, Q3 A, Q4 B, Q5 B); 5 câu hỏi mở OQ-01..05 ghi trong §9 chờ người ra đề | 467182a |
+| 2026-12-01 | Bước 2 — BD (`specs/architecture.md`) | PASS | Duyệt stack .NET 8 + React/TS/Redux; sau đó bổ sung lớp Repository/Service, `ApiResponse`, đổi tên thư mục be/fe, PostgreSQL + Docker Compose, giao diện theo `specs/ui-templates/` | 70c3fa3 |
+| 2026-12-01 | Bước 0 — dựng flow AI (cổng T019) | PASS | Người điều phối duyệt: đủ 5 vai, hook + permission ép buộc có bằng chứng (C1, C2), skill gọi lại được | c8f530a, 075b729 |
+| 2026-12-01 | Bước 3 — DD Sách (`specs/dd/book.md`, cổng T049) | PASS | Người điều phối tự đổi `Status` thành `Approved`, không sửa nội dung DD (giữ 7 điểm DD tự chốt: thứ tự kiểm tra, mã phân biệt hoa thường, `quantity` sai kiểu → `INVALID_REQUEST`, `SearchAsync` trả kèm số phiếu, `NextCodeDto`, seed khi bảng `Books` trống, sửa `App.tsx`) | chưa commit |
+| 2026-12-01 | Bước 4 — Code + UT Sách (cổng T064) | PASS | `dotnet test /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:Threshold=80 /p:ThresholdType=line` → `Passed! - Failed: 0, Passed: 57, Total: 57`; coverage `Library.Api` line 98.89%, branch 90%, method 98.24%. `npm test` → `Test Files 5 passed, Tests 11 passed`. `dotnet format --verify-no-changes` exit 0; `npx tsc -b` sạch; `npm run lint` exit 0. Chạy thật: seed 10 sách / 4 thể loại; tìm "tô hoài" ra B0001, B0002; next-code B0011; trùng mã → 409 `BOOK_CODE_DUPLICATE`; sửa, xoá → 404; proxy Vite `/api` hoạt động | chưa commit |
+| 2026-12-01 | Yêu cầu thay đổi — backend chạy bằng Docker Compose | CHANGE | Người điều phối muốn chạy backend bằng `docker compose` cạnh `db`, dịch vụ `api` bật mặc định. Phân loại: chỉ BD (không đổi chức năng, API, luồng, test). Tệp ảnh hưởng: `specs/architecture.md` §1, §2, §3, §7, §9, §10, §11, §12; sau khi duyệt: `docker-compose.yml`, `library-management-be/Dockerfile`, `library-management-be/.dockerignore`, `.env.example`, `AGENTS.md` (Commands). Không entity nào phải review lại | chưa commit |
+| 2026-12-01 | Cổng duyệt BD — backend chạy bằng Docker Compose | PASS | Người điều phối duyệt các mục BD đã sửa (§1, §2, §3, §7, §9–§12), gồm `TZ=Asia/Ho_Chi_Minh` cho container `api` | commit `docs:` ngay sau dòng này |
+| 2026-12-02 | Ghi chú lịch sử commit — BD Docker Compose | NOTE | Nội dung BD của yêu cầu thay đổi Docker Compose (`specs/architecture.md` §1, §2, §3, §7, §9, §10) nằm trong commit `244f96b` (feat: book), không nằm trong `e97c846` (commit này chỉ sửa `journal.md`). Không viết lại lịch sử vì cấm squash. Lần sau commit tài liệu của yêu cầu thay đổi riêng, trước commit code (Review Sách, lỗi #2) | 244f96b, e97c846 |
+| 2026-12-02 | Bước 5 — Review Sách (`specs/review/book.md`, vòng 1) | PASS (APPROVE) | Phiên Reviewer riêng (`settings.reviewer.json`; ghi thử vào `library-management-be/` bị chặn). Reviewer tự chạy lại: `dotnet test` → 57/57 pass, coverage `Library.Api` line 98.89%; `npm test` (Node 22) → 11/11 pass. Code khớp BD §5 và thứ tự luật trong DD. 0 Blocker/Major, 4 Minor: (1) 5 tệp FE ngoài danh sách DD §6 → bổ sung DD qua `/change-request`; (2) BD Docker lẫn vào `244f96b` → đã ghi chú ở dòng trên; (3) FR-008 không có test mang mã `FR008` → đổi tên test hoặc ghi rõ trong ma trận UT; (4) nếu hai yêu cầu cùng mã đến cùng lúc thì yêu cầu sau nhận 500 thay vì 409 → chỉ ghi chú. Lưu ý môi trường: `dotnet test` cần Docker đang chạy, `npm test` cần Node ≥ 20 | chưa commit |
+| 2026-12-02 | Bước 6 — QA Sách (`specs/ut/book.md`, cổng T066) | PASS | Chạy lại: `dotnet test` kèm coverage → 57/57 pass, line 98.89% (coverlet) / 98.4% (ReportGenerator, HTML ở `specs/ut/coverage/`); `npx vitest run` (Node 22) → 11/11 pass. Ma trận: 10/10 kịch bản US1 và FR-001..009, BR-04 đều có test chứa mã và pass; FR-008 phủ qua `BR04_…` (Review #3). Thiếu test tự động cho 3 hành vi giao diện của `BookForm` (mã điền sẵn, lỗi dưới ô nhập, mã khoá khi sửa) → không chặn cổng, kiểm bằng tay ở nghiệm thu; "ẩn khỏi lựa chọn khi lập phiếu" kiểm lại ở T113 | chưa commit |
+| 2026-12-02 | Yêu cầu thay đổi — DD Sách theo Review #1, #3 | CHANGE | Người điều phối yêu cầu xử lý 2 lỗi Minor của Review vòng 1. Phân loại: chỉ DD (không đổi luật, API, luồng). (#1) DD §6 bổ sung 5 tệp FE dùng chung đã sửa ở T060–T063: `components/layout/Header.tsx`, `constants/routes.ts`, `constants/messages.ts`, `styles.css`, `test-setup.ts`. (#3) Đổi tên test `BR04_rejects_delete_book_with_active_loan` → `BR04_FR008_rejects_delete_book_with_active_loan` (DD §7, tasks.md T056). DD về `Draft` chờ duyệt. Sau khi duyệt và commit tài liệu: đổi tên test trong `BookServiceTests.cs`, cập nhật `specs/ut/book.md`, chạy lại test | fc73cd1 |
+| 2026-12-02 | Cổng duyệt DD Sách (sau CR Review #1, #3) | PASS | Người điều phối duyệt DD §6, §7 và tự đổi `Status` về `Approved`; tài liệu CR đã commit ở `fc73cd1` trước khi sửa code | fc73cd1 |
+| 2026-12-02 | Sửa code theo CR — đổi tên test BR-04 | PASS | `BR04_rejects_delete_book_with_active_loan` → `BR04_FR008_rejects_delete_book_with_active_loan` (`BookServiceTests.cs`), cập nhật `specs/ut/book.md`. `dotnet test /p:CollectCoverage=true … /p:Threshold=80` → 57/57 pass, line 98.89%; `dotnet format --verify-no-changes` exit 0. Review #1 và #3 đã xử lý; #2 đã ghi chú; #4 chỉ là ghi chú | commit `test:` ngay sau dòng này |
+| 2026-12-02 | Bước 7 — Nghiệm thu Sách (cổng T067, hết Phase 3 / US1) | PASS | Người điều phối kiểm Checkpoint Phase 3 và duyệt: Review vòng 1 APPROVE (`specs/review/book.md`), QA PASS (`specs/ut/book.md`, 57/57 test BE, line 98.89%; 11/11 test FE). Entity Sách xong, mở đường cho Thành viên (Phase 4) | commit `docs:` ngay sau dòng này |
+| 2026-12-02 | Bước 3 — DD Thành viên (`specs/dd/member.md`, cổng T069) | PASS | Người điều phối duyệt và tự đổi `Status` thành `Approved`. Giữ 6 điểm DD tự chốt: thứ tự kiểm tra (trường → trùng mã → trùng email), regex email + lưu chữ thường, chuyển `EscapeLike` lên `BaseRepository`, seed thành viên kiểm tra riêng bảng `Members` và nhận `TimeProvider`, tên test `BR04_FR015_…` (sửa T075 trong tasks.md), ngày đăng ký hiển thị `yyyy-MM-dd` | commit `docs:` ngay sau dòng này |
+| 2026-12-02 | Bước 4 — Code + UT Thành viên (cổng T082) | PASS | `dotnet test /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:Threshold=80 /p:ThresholdType=line` → `Passed! - Failed: 0, Passed: 103, Total: 103` (thêm 39 test case `MemberServiceTests` + 6 `ApiTests.Members_*`; test Sách vẫn xanh sau khi chuyển `EscapeLike` lên `BaseRepository`); coverage `Library.Api` line 97.67%, branch 88.23%, method 98.8%. `dotnet format --verify-no-changes` exit 0. `npm test` → `Test Files 6 passed, Tests 12 passed`; `npm run lint`, `npx tsc -b` sạch. Chạy thật (`docker compose up -d --build api` trên DB đã có sách): seed thêm 6 thành viên M0001..M0006 không cần `down -v`; tìm "an.ng" ra M0001; next-code M0007; tạo M0007 với email hoa → lưu chữ thường, ngày đăng ký 2026-12-02; email trùng → 409 `MEMBER_EMAIL_DUPLICATE` `field=email`; sửa → 200; xoá → 200, GET sau đó 404 | chưa commit |
+| 2026-12-02 | Bước 5 — Review Thành viên (`specs/review/member.md`, vòng 1) | PASS (APPROVE) | Phiên Reviewer riêng (`settings.reviewer.json`; ghi thử vào `library-management-be/` bị chặn). DD duyệt và commit trước code (`e228be6` → `59bf3aa`); tệp trong commit khớp đúng DD §6. Reviewer tự chạy lại: `dotnet test` kèm coverage → 103/103 pass, line 97.67%; `npm test` (Node 22) → 12/12 pass; không có `DateTime.Now` trong `src/`. API, DTO, mã lỗi, thông báo và thứ tự luật khớp BD §5 và DD §3; test BR-04 đặt tên `BR04_FR015_…` (áp dụng bài học Review Sách #3). 0 Blocker/Major, 1 Minor: regex email (đúng DD §2) vẫn nhận `an@.example.com`, `an@example..com`, `an@example.com.` → tuỳ chọn làm chặt DD qua `/change-request`, không bắt buộc | chưa commit |
+| 2026-12-02 | Bước 6 — QA Thành viên (`specs/ut/member.md`, cổng T084) | PASS | Chạy lại: `dotnet test` kèm coverage → 103/103 pass (46 test case Thành viên), line 97.67% (coverlet) / 96.5% (ReportGenerator, HTML ở `specs/ut/coverage/`); `npx vitest run` (Node 22) → 12/12 pass. Ma trận: 8/8 kịch bản US2 và FR-010..016, BR-04 đều có test chứa mã và pass. Thiếu test tự động (không chặn): `MemberListPage` hiện dòng, ô mã khoá khi sửa → kiểm tay; "ẩn khỏi lựa chọn khi lập phiếu" kiểm lại ở T113; regex email lỏng (Review Minor #1) để ngỏ | commit `docs:` ngay sau dòng này |
+| 2026-12-02 | Bước 7 — Nghiệm thu Thành viên (cổng T085, hết Phase 4 / US2) | PASS | Người điều phối yêu cầu AI thực hiện T085. AI chạy Checkpoint qua Vite dev (`localhost:5173`, proxy `/api`) với `docker compose` (`library-db` healthy, `library-api` chạy): `/members` → 200; seed 6 thành viên M0001..M0006; tìm "nguyen@" ra M0001; thêm M0008 → ngày đăng ký 2026-12-02, 0 sách chưa trả; email trùng (viết hoa) → `[MEMBER_EMAIL_DUPLICATE] Email lan.ngo@example.com đã được thành viên khác sử dụng.` (`field=email`); xoá M0008 → biến mất khỏi tìm kiếm. Người điều phối nên tự xem thêm trên trình duyệt 2 điểm giao diện ở `specs/ut/member.md` §4 (#1, #2). Entity Thành viên xong, mở đường cho Phiếu mượn (Phase 5) | commit `docs:` ngay sau dòng này |
+| 2026-12-02 | Bước 3 — DD Phiếu mượn (`specs/dd/loan.md`, cổng T087) | PASS | Người điều phối duyệt và tự đổi `Status` thành `Approved`, không sửa nội dung (lần hỏi trước trả lời "chưa duyệt, cần sửa" nhưng không nêu điểm nào; sau đó tự duyệt). Giữ 9 điểm DD tự chốt: thứ tự kiểm tra lập phiếu (bắt buộc → tồn tại → ngày → BR-03 → BR-01 → còn sách), trả sách báo đã trả trước ngày trả, không kiểm định dạng mã khi lập phiếu, `BaseRepository.Active` thành `virtual` cho Loan nạp kèm Member/Book, `Status` ra JSON dạng chuỗi, seed phiếu kiểm tra riêng bảng `Loans`, FE không gửi ngày khi thủ thư không đổi ô ngày, Phase 5 chưa có cột trạng thái, sắp mới nhất trước làm ngay ở Phase 5. DD bao cả US3 + US4 | commit `docs:` ngay sau dòng này |
+| 2026-12-02 | Bước 4 — Code + UT Phiếu mượn, phần US3 (cổng T104) | PASS | `dotnet test /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:Threshold=80 /p:ThresholdType=line` → `Passed! - Failed: 0, Passed: 149, Total: 149` (thêm 38 test case `LoanServiceTests` + 8 `ApiTests.Loans_*`; test Sách, Thành viên vẫn xanh sau khi `BaseRepository.Active` thành `virtual`); coverage `Library.Api` line 98.08%, branch 89.52%, method 100%. `dotnet format --verify-no-changes` exit 0. `npm test` → `Test Files 7 passed, Tests 13 passed`; `npm run lint`, `npx tsc -b` sạch. Chạy thật (`docker compose up -d --build` trên DB dev đã có sách/thành viên, Vite proxy `localhost:5173/api`): seed thêm 10 phiếu L0001..L0010 không cần `down -v` (sách/thành viên đã xoá nhận mã kế tiếp B0012, M0009 vì DB dev đã dùng B0011, M0008); `/loans` → 200; M0005 mượn B0010 → `L0011`, hạn trả 2026-12-16 = ngày mượn + 14, số còn lại 3 → 2; M0001 → 409 `LOAN_LIMIT_REACHED`; M0002 → 409 `LOAN_MEMBER_HAS_OVERDUE`; B0009 → 409 `LOAN_BOOK_UNAVAILABLE` `field=bookCode`; trả L0011 → `Returned`, số còn lại về 3, M0005 còn 0 sách chưa trả. Review/QA/nghiệm thu entity Phiếu mượn làm cuối Phase 6 | chưa commit |
+| 2026-12-02 | Review Phiếu mượn — vòng 1 tạm, phạm vi US3 (`specs/review/loan.md`) | PASS (APPROVE, chưa phải cổng T112) | Review sớm theo yêu cầu người điều phối; cổng T112 vẫn chờ Vòng 2 sau Phase 6 (DD §8). Phiên Reviewer riêng (`settings.reviewer.json`; ghi thử vào `library-management-be/` bị chặn). DD duyệt và commit trước code (`d862589`); code Phase 5 chưa commit nên review trên working tree, danh sách tệp khớp DD §6 (T088–T103). Reviewer tự chạy lại: `dotnet test` kèm coverage → 149/149 pass, line 98.08%; `npm test` (Node 22) → 13/13 pass; `npx tsc -b` sạch; không có `DateTime.Now` trong `src/`. Thứ tự luật khi lập phiếu (bắt buộc → tồn tại → ngày → BR-03 → BR-01 → FR-022) và khi trả sách khớp DD §3.2, §3.3; đủ 7 test thứ tự. 0 Blocker/Major, 3 Minor: (1) FR-019/020/021 chỉ có test mang mã BR (`BR02_`, `BR01_`, `BR03_`) → đổi thành `BR0x_FR0yy_…` qua `/change-request`; (2) test API so ngày với `DateTime.Today`, có thể fail khi chạy qua nửa đêm → tuỳ chọn dùng `FakeClock` trong `WebApplicationFactory`; (3) code Phase 5 chưa commit dù T104 đã tick → commit trước khi làm Phase 6 | chưa commit |
+| 2026-12-02 | Commit code Phase 5 trước Phase 6 (Review vòng 1, Minor #3) | PASS | Người điều phối chọn commit trước khi làm Phase 6 để Reviewer vòng 2 so `git diff 220ca00..HEAD` chỉ cho phần US4 | `220ca00` |
+| 2026-12-02 | Bước 4 — Code + UT Phiếu mượn, phần US4 (cổng T111) | PASS | `dotnet test /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:Threshold=80 /p:ThresholdType=line` → `Passed! - Failed: 0, Passed: 158, Total: 158` (thêm 4 test case `LoanStatusTests` (FR027_*) + 5 test case `FR028_filters_by_status`, `FR028_rejects_unknown_status` ×3, `FR031_seed_has_overdue_loan`); coverage `Library.Api` line 98.12%, branch 90%, method 100%. `dotnet format --verify-no-changes` exit 0. `npm test` (Node 22) → `Test Files 8 passed, Tests 15 passed` (thêm `LoanListPage.test.tsx`: dòng Overdue có `table__row--overdue`; tab "Quá hạn" gọi `GET /api/loans?status=Overdue`); `npm run lint`, `npm run build` sạch. Chạy thật (`docker compose up -d --build api`, DB dev): `GET /api/loans` 11 phiếu, có L0006 `Overdue`; `?status=Borrowing` 4, `?status=Overdue` 1 (L0006), `?status=Returned` 6 (gồm L0001 "Đỗ Quang Huy", L0002 "Truyện Kiều" đã xoá, vẫn đủ tên); tổng 4+1+6 = 11; `?status=Late` → 400 `INVALID_REQUEST`. Tệp thay đổi khớp DD §6 (T105–T110). Chưa xử lý Review vòng 1 Minor #1, #2 (để Reviewer vòng 2 / `/change-request` quyết) | chưa commit |
+| 2026-12-02 | Bước 5 — Review Phiếu mượn, vòng 2, US3 + US4 (`specs/review/loan.md`, cổng T112) | PASS (APPROVE) | Phiên Reviewer (`settings.reviewer.json`; lúc đó ghi thử vào `library-management-be/` bị chặn). Phạm vi `220ca00..8cd68f7`, tệp khớp DD §6 (T105–T110). Reviewer tự chạy lại: `dotnet test` → 158/158 pass, coverage line 98.12%; `npm test` (Node 22) → 15/15 pass; `npx tsc -b` sạch. Lọc trạng thái trong SQL khớp `Loan.StatusOn` và DD §1.3, §3.1 (3 trạng thái loại trừ nhau và phủ hết; status lạ → `INVALID_REQUEST`); tab, `StatusBadge`, dòng quá hạn đúng BD §5.2. Lỗi Vòng 1: #3 đã xử lý (`220ca00`), #1 và #2 chưa xử lý. 0 Blocker/Major, 2 Minor: (1) FR-019/020/021 vẫn chỉ có test mang mã BR → `/change-request` đổi tên trước QA (T113), hoặc QA ghi ánh xạ trong ma trận UT; (2) chưa có test API cho `GET /api/loans?status=…` → tuỳ chọn; QA chứng minh bằng `curl` | chưa commit |
+| 2026-12-02 | Kiểm tra phiên Reviewer khi chạy lại `/review-entity loan` (lần 3) | FAIL | Write thử `library-management-be/.probe` **ghi được**, tức phiên đang không áp `settings.reviewer.json` (cùng phiên trước đó đã bị chặn 4 lần). Reviewer dừng ngay, không review. Lệnh `rm` xoá tệp thử bị từ chối nên **`library-management-be/.probe` vẫn còn**. Người điều phối cần xoá tệp này, kiểm tra vì sao cấu hình mất hiệu lực, rồi mở lại phiên bằng `claude --settings .claude/settings.reviewer.json` trước lần review tới | — |
+| 2026-12-02 | Review Phiếu mượn — vòng 3, kiểm lại sau Vòng 2 (`specs/review/loan.md`) | PASS (APPROVE, giữ kết luận T112) | Kiểm tra phiên: ghi thử `library-management-be/.probe` bị chặn, nên phiên đúng cấu hình. `8cd68f7..6fc0d65` không đổi code/test/DD; thay đổi duy nhất là tệp `library-management-be/.probe` bị commit ở `f21ee0d`. Reviewer tự chạy lại: `dotnet test` → 158/158 pass, coverage line 98.12%; `npm test` (Node 22) → 15/15 pass; `npx tsc -b` sạch. 3 Minor: (1) `.probe` bị commit, sửa ngoài phạm vi → đã `git rm` (dòng dưới); (2) FR-019/020/021 chưa có test mang mã FR → **chờ người điều phối quyết**: `/change-request` đổi tên hoặc QA ghi ánh xạ; (3) chưa có test API cho `?status=` → tuỳ chọn | chưa commit |
+| 2026-12-02 | Dọn tệp thử `.probe` (Review vòng 3, Minor #1) | PASS | Theo yêu cầu người điều phối: `git rm library-management-be/.probe`; thêm `.probe` vào `.gitignore`. Chưa sửa được skill `review-entity` (phiên Reviewer bị chặn ghi `.claude/`), xem bảng "AI làm sai" | chưa commit |
+=== COMPARISON head ===
+# So sánh: giao việc cho AI không có flow và có flow
+
+Cùng một yêu cầu, giao hai lần. Điền kết quả ở T117 (Phase Polish); khung dưới đây cố định tiêu chí trước để không chọn tiêu chí theo kết quả.
+
+## Yêu cầu thử
+
+Chốt ở T117 (2026-12-02): dùng nguyên **§1 Yêu cầu nghiệp vụ** của đề (`docs/Bài_tập_sử_dụng_AI.md`), chỉ thêm cùng stack với dự án. Lý do không dùng yêu cầu nhỏ hơn như "thêm chức năng tạo phiếu mượn": tiêu chí đầu tiên chấm BR-01..BR-04 trên thang 4, mà tạo phiếu mượn không chạm BR-04. Ngoài ra đề §1 có sẵn chỗ mơ hồ và phần "ngoài phạm vi", nên đo được luôn tiêu chí "làm ngoài phạm vi" và "tự đoán".
+
+Câu giao cho phiên **không flow**, dán nguyên văn, một lần:
+
+```text
+Làm cho tôi ứng dụng web quản lý mượn trả sách cho thư viện nhỏ. Backend .NET 8 Web API + PostgreSQL (EF Core), frontend React + TypeScript (Vite). Có README hướng dẫn chạy và unit test.
+
+Yêu cầu:
+- Sách: danh sách mã (B0001), tên, tác giả, thể loại, số lượng, số còn lại. Tìm theo tên/tác giả, lọc theo thể loại. Thêm, sửa, xoá; mã duy nhất, không sửa được.
+- Thành viên: danh sách mã (M0001), họ tên, email, ngày đăng ký, số sách chưa trả. Tìm theo tên/email. Thêm, sửa, xoá; email duy nhất.
+- Mượn & trả: tạo phiếu mượn (chọn thành viên và sách, mỗi phiếu một cuốn); trả sách; danh sách phiếu lọc theo Đang mượn / Quá hạn / Đã trả; phiếu quá hạn hiển thị nổi bật.
+- Luật: BR-01 mỗi thành viên tối đa 3 cuốn chưa trả; BR-02 hạn trả = ngày mượn + 14 ngày; BR-03 đang có sách quá hạn thì không được mượn thêm; BR-04 không xoá được sách hoặc thành viên còn phiếu chưa trả.
+- Mọi lỗi có mã lỗi và thông báo tiếng Việt. Có dữ liệu mẫu, trong đó ít nhất 1 phiếu quá hạn.
+- Ngoài phạm vi: đăng nhập, phân quyền, tiền phạt, gia hạn, đặt trước sách.
+```
+
+### Cách chạy phiên không flow (người điều phối)
+
+1. Tạo thư mục trống **ngoài** repo, ví dụ `mkdir ~/library-noflow && cd ~/library-noflow && git init`. Thư mục cha không được có `CLAUDE.md` / `AGENTS.md`. Đã kiểm ngày 2026-12-02: `~/CLAUDE.md`, `~/du3-ai/CLAUDE.md`, `~/.claude/CLAUDE.md` đều không có.
+2. Mở phiên mới: `claude` (cùng model với dự án, không `--settings`, không skill/agent của repo này). Ghi giờ bắt đầu.
+3. Dán câu giao ở trên. AI hỏi lại thì chỉ trả lời "tự quyết định", để không cho thêm ngữ cảnh mà phía có flow phải tự viết ra.
+4. Khi AI báo xong: ghi giờ kết thúc. Thử chạy theo README của nó; mỗi lần phải nhắn "lỗi …, sửa đi" thì tính là 1 lần sửa lại.
+5. Export chat log vào `specs/logs/chat/` (tên gợi ý `noflow-comparison.md`), rồi nhờ phiên Dev chấm theo bảng tiêu chí dưới đây, kèm đường dẫn `~/library-noflow`.
+
+=== gitignore ===
+# Secrets (giữ .env.example)
+.env
+.env.*
+!.env.example
+
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+.vs/
+
+# Coverage tạm (báo cáo HTML ở specs/ut/coverage/ được commit)
+coverage.cobertura.xml
+coverage.json
+**/coverage/lcov*
+library-management-fe/coverage/
+
+# Node
+node_modules/
+dist/
+*.log
+
+# IDE / OS
+.idea/
+.DS_Store
+
+# Claude Code (cục bộ)
+.claude/settings.local.json
+
+# Tệp thử của bước kiểm tra phiên Reviewer (skill review-entity); không bao giờ commit
+.probe
+=== FE/BE scripts ===
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@reduxjs/toolkit": "^2.16.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-redux": "^9.3.1",
+    "react-router-dom": "^7.18.7"
+Dockerfile
+LibraryManagement.sln
+src
+tests
+Library.Tests
+library-management-be/src/Library.Api/Data/SeedData.cs
+book.md
+coverage
+loan.md
+member.md
+book.md
+loan.md
+member.md

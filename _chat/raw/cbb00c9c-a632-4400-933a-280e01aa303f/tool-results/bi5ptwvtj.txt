@@ -1,0 +1,176 @@
+### 🧑 Người dùng · 2026-12-01 09:22:59
+
+```
+tôi đã duyệt qua file @speckit-lite/templates/principles.md và đồng ý, hãy chạy lệnh /lite-spec
+```
+
+<details><summary>🔧 Bash</summary>
+
+```json
+{
+  "command": "cat speckit-lite/commands/spec.md",
+  "description": "Read the lite-spec command instructions"
+}
+```
+
+</details>
+
+<details><summary>Kết quả tool</summary>
+
+````
+---
+description: Turn an app idea into specs/product.md (vision, prioritized user stories, requirements, success criteria) with at most 5 clarifying questions. Re-run to add features.
+---
+
+## User Input
+-----
+### 🤖 Claude · 2026-12-01 09:23:43
+
+Mình hiểu là bạn đã duyệt [specs/principles.md](specs/principles.md) bản 1.1.0, vì tệp bạn đính kèm là bản template gốc. Nếu không phải vậy thì báo mình.
+
+Lệnh `/lite-spec` lấy ý tưởng app từ đề [docs/Bài_tập_sử_dụng_AI.md](docs/Bài_tập_sử_dụng_AI.md). Bản nháp đặc tả dự kiến như sau:
+- **US1:** Quản lý sách (P1)
+- **US2:** Quản lý thành viên (P1)
+- **US3:** Mượn và trả sách, áp dụng BR-01..BR-04 (P1)
+- **US4:** Danh sách phiếu mượn, lọc theo trạng thái, phiếu quá hạn hiển thị nổi bật (P2)
+
+Theo lệnh, mình phải hỏi trước khi ghi `specs/product.md`. Đề yêu cầu chỗ mơ hồ phải hỏi người ra đề, không để AI tự bịa, nên bạn có thể chuyển nguyên 5 câu dưới đây cho người ra đề.
+
+### Q1 — Mã sách (`B0001`) và mã thành viên (`M0001`) do ai tạo?
+Câu trả lời quyết định form thêm mới có ô nhập mã hay không, và có cần kiểm tra trùng mã không.
+
+| Option | Answer | Implication |
+|--------|--------|-------------|
+| A | Hệ thống tự sinh tăng dần, không dùng lại mã đã xoá | Form không có ô mã; không có lỗi trùng mã |
+| B | Thủ thư nhập tay theo đúng định dạng | Cần kiểm tra định dạng và trùng mã, thêm 2 mã lỗi |
+| C | Tự sinh sẵn nhưng thủ thư sửa được trước khi lưu | Phức tạp nhất, gộp cả A lẫn B |
+
+**Recommended**: A — đơn giản nhất. Đề nói mã sách "không sửa được", hợp với việc mã do hệ thống cấp.
+
+### Q2 — Xoá sách hoặc thành viên chỉ còn phiếu **đã trả**: lịch sử phiếu xử lý thế nào?
+BR-04 cho phép xoá trong trường hợp này, nhưng đề không nói phiếu cũ đi đâu.
+
+| Option | Answer | Implication |
+|--------|--------|-------------|
+| A | Ẩn sách/thành viên (xoá mềm), phiếu cũ vẫn hiện đủ tên | Giữ được lịch sử; danh sách và tìm kiếm phải bỏ qua bản ghi đã xoá |
+| B | Xoá hẳn, xoá luôn các phiếu đã trả liên quan | Đơn giản, nhưng mất lịch sử mượn |
+| C | Xoá hẳn, phiếu cũ giữ lại nhưng chỉ còn mã và tên đã lưu sẵn | Phiếu phải lưu sẵn tên tại thời điểm mượn |
+
+**Recommended**: A — không mất dữ liệu, và danh sách phiếu "Đã trả" vẫn đầy đủ.
+
+### Q3 — Sửa số lượng sách xuống thấp hơn số cuốn đang được mượn?
+Ví dụ sách có 5 cuốn, đang cho mượn 3 cuốn, thủ thư sửa số lượng thành 2. Khi đó số còn lại bị âm.
+
+| Option | Answer | Implication |
+|--------|--------|-------------|
+| A | Từ chối, báo lỗi có mã lỗi | Thêm 1 luật và 1 mã lỗi; số còn lại không bao giờ âm |
+| B | Cho phép, số còn lại hiển thị 0 cho tới khi trả đủ | Không có lỗi, nhưng số liệu khó hiểu |
+
+**Recommended**: A — dữ liệu luôn nhất quán và dễ viết test.
+
+### Q4 — Ngày mượn và ngày trả có chọn được không, hay luôn là "hôm nay"?
+Câu trả lời ảnh hưởng tới form tạo phiếu, cách làm seed phiếu quá hạn, và cách kiểm thử BR-02/BR-03.
+
+| Option | Answer | Implication |
+|--------|--------|-------------|
+| A | Luôn là hôm nay, do hệ thống ghi | Form đơn giản; phiếu quá hạn chỉ có từ seed hoặc khi thời gian trôi qua |
+| B | Thủ thư chọn được, không quá hôm nay | Nhập lại được phiếu cũ; cần kiểm tra ngày hợp lệ và thêm mã lỗi |
+
+**Recommended**: A — đúng với nghiệp vụ tại quầy. Trong test vẫn đổi được "hôm nay" theo nguyên tắc 5.
+
+### Q5 — Một thành viên có được mượn 2 cuốn của **cùng một đầu sách** khi cuốn trước chưa trả?
+
+| Option | Answer | Implication |
+|--------|--------|-------------|
+| A | Không, báo lỗi có mã lỗi | Thêm 1 luật và 1 mã lỗi |
+| B | Có, chỉ bị giới hạn bởi BR-01 (tối đa 3 cuốn) và số còn lại | Không cần thêm luật |
+
+**Recommended**: A — thư viện thường không cho mượn trùng đầu sách. Đây là đoán của mình, nên cần người ra đề xác nhận.
+
+**Mình sẽ tự chọn mặc định cho các điểm sau và ghi vào mục Assumptions** (bạn muốn hỏi người ra đề điểm nào thì báo mình):
+- Phiếu quá hạn là phiếu chưa trả mà hôm nay đã qua hạn trả. Đúng ngày hạn trả thì chưa tính là quá hạn.
+- Ba trạng thái loại trừ nhau. Phiếu quá hạn chỉ thuộc nhóm "Quá hạn", không đồng thời thuộc "Đang mượn".
+- Sách còn 0 cuốn thì không cho mượn, báo lỗi có mã lỗi.
+- Thể loại là chữ tự do. Bộ lọc thể loại lấy từ các giá trị đang có.
+- Ngày đăng ký thành viên do hệ thống ghi là hôm nay.
+- Không sửa hay xoá được phiếu mượn, chỉ trả được.
+
+Trả lời theo dạng `Q1: A, Q2: B, …`, hoặc gõ `ok` nếu nhận tất cả phương án đề xuất. Có câu trả lời là mình viết `specs/product.md`. Tệp này dùng làm RD.
+
+### 🧑 Người dùng · 2026-12-01 09:29:00
+
+```
+Q1. C
+Q2. A
+Q3. A
+Q4. B
+Q5. B
+Mình đã trả lời những câu hỏi mang tính làm rõ ràng hơn cho ứng dụng, tiếp tục
+```
+
+<details><summary>🔧 Write</summary>
+
+```json
+{
+  "file_path": "/Users/anlt/du3-ai/library-management/specs/product.md",
+  "content": "# Thư viện Sách Mini — Product Spec\n\n**Status**: Draft | **Created**: 2026-12-01 | **Updated**: 2026-12-01\n**Input**: \"docs/Bài_tập_sử_dụng_AI.md — mục 1. Yêu cầu nghiệp vụ: ứng dụng web quản lý mượn trả sách cho một thư viện nhỏ; người dùng duy nhất là thủ thư.\"\n\n> Tệp này đóng vai trò **RD (Requirement Definition)**: chức năng, luật nghiệp vụ, tiêu chí chấp nhận và danh sách câu hỏi còn mơ hồ (§9).\n\n## 1. Vision\n\nThủ thư của một thư viện nhỏ đang theo dõi sách, thành viên và việc mượn trả bằng tay nên dễ sai số lượng và khó biết ai đang giữ sách quá hạn. Ứng dụng giúp thủ thư quản lý sách và thành viên, lập phiếu mượn và ghi nhận trả sách. Hệ thống tự áp dụng các luật mượn của thư viện, nên số sách còn lại luôn đúng và phiếu quá hạn được nhận ra ngay.\n\n## 2. Users\n\n| Persona | Goal | Notes |\n|---------|------|-------|\n| Thủ thư | Tra cứu và cập nhật sách, thành viên; lập phiếu mượn, ghi nhận trả sách; theo dõi phiếu quá hạn | Người dùng duy nhất, không cần đăng nhập. Dùng trình duyệt trên máy tính tại quầy |\n\n## 3. User Stories\n\n### US1 — Quản lý sách (P1 · MVP)\n\nThủ thư xem danh sách sách cùng số cuốn còn lại, tìm theo tên hoặc tác giả, lọc theo thể loại, và thêm, sửa, xoá sách.\n\n**Why P1**: chưa có sách thì không có gì để cho mượn; đây là entity đầu tiên trong thứ tự làm.\n**Independent test**: chỉ với màn hình Sách, thủ thư thêm một sách, tìm thấy nó, sửa số lượng rồi xoá nó.\n\n**Acceptance**:\n1. **Given** có sách trong hệ thống, **When** thủ thư mở danh sách sách, **Then** mỗi dòng hiển thị mã, tên, tác giả, thể loại, số lượng và số còn lại.\n2. **Given** có sách \"Dế Mèn phiêu lưu ký\" của Tô Hoài, **When** thủ thư tìm \"dế mèn\" hoặc \"tô hoài\", **Then** sách đó xuất hiện trong kết quả.\n3. **Given** có sách thuộc nhiều thể loại, **When** thủ thư lọc theo một thể loại, **Then** chỉ hiện sách thuộc thể loại đó.\n4. **Given** sách cuối cùng có mã `B0007`, **When** thủ thư mở form thêm sách, **Then** ô mã được điền sẵn `B0008` và thủ thư sửa được trước khi lưu.\n5. **Given** form thêm sách hợp lệ, **When** thủ thư lưu, **Then** sách xuất hiện trong danh sách với số còn lại bằng số lượng.\n6. **Given** mã nhập vào sai định dạng hoặc đã được dùng, **When** thủ thư lưu, **Then** hệ thống từ chối và hiện mã lỗi kèm thông báo tiếng Việt.\n7. **Given** một sách đã lưu, **When** thủ thư mở form sửa, **Then** mã sách không sửa được.\n8. **Given** sách có 5 cuốn và 3 cuốn đang được mượn, **When** thủ thư sửa số lượng thành 2, **Then** hệ thống từ chối và hiện mã lỗi kèm thông báo tiếng Việt.\n9. **Given** sách còn phiếu chưa trả, **When** thủ thư xoá sách, **Then** hệ thống từ chối theo BR-04 và hiện mã lỗi kèm thông báo tiếng Việt.\n10. **Given** sách không còn phiếu chưa trả, **When** thủ thư xoá sách, **Then** sách biến mất khỏi danh sách và khỏi lựa chọn khi lập phiếu, còn các phiếu đã trả của sách vẫn hiển thị đủ tên sách.\n\n### US2 — Quản lý thành viên (P1 · MVP)\n\nThủ thư xem danh sách thành viên cùng số sách họ chưa trả, tìm theo tên hoặc email, và thêm, sửa, xoá thành viên.\n\n**Why P1**: phải có thành viên mới lập được phiếu mượn; đây là entity thứ hai trong thứ tự làm.\n**Independent test**: chỉ với màn hình Thành viên, thủ thư thêm một thành viên, tìm thấy họ theo email, sửa họ tên rồi xoá họ.\n\n**Acceptance**:\n1. **Given** có thành viên trong hệ thống, **When** thủ thư mở danh sách thành viên, **Then** mỗi dòng hiển thị mã, họ tên, email, ngày đăng ký và số sách chưa trả.\n2. **Given** có thành viên \"Nguyễn Văn An\" với email `an.nguyen@example.com`, **When** thủ thư tìm \"văn an\" hoặc \"an.nguyen\", **Then** thành viên đó xuất hiện trong kết quả.\n3. **Given** thành viên cuối cùng có mã `M0012`, **When** thủ thư mở form thêm thành viên, **Then** ô mã được điền sẵn `M0013` và thủ thư sửa được trước khi lưu.\n4. **Given** form thêm thành viên hợp lệ, **When** thủ thư lưu, **Then** thành viên xuất hiện với ngày đăng ký là hôm nay và số sách chưa trả là 0.\n5. **Given** email đã thuộc về một thành viên khác, **When** thủ thư thêm hoặc sửa thành viên với email đó, **Then** hệ thống từ chối và hiện mã lỗi kèm thông báo tiếng Việt.\n6. **Given** email sai định dạng hoặc mã thành viên sai định dạng hay đã được dùng, **When** thủ thư lưu, **Then** hệ thống từ chối và hiện mã lỗi kèm thông báo tiếng Việt.\n7. **Given** thành viên còn phiếu chưa trả, **When** thủ thư xoá thành viên, **Then** hệ thống từ chối theo BR-04 và hiện mã lỗi kèm thông báo tiếng Việt.\n8. **Given** thành viên không còn phiếu chưa trả, **When** thủ thư xoá thành viên, **Then** thành viên biến mất khỏi danh sách và khỏi lựa chọn khi lập phiếu, còn các phiếu đã trả của họ vẫn hiển thị đủ họ tên.\n\n### US3 — Mượn và trả sách (P1 · MVP)\n\nThủ thư lập phiếu mượn cho một thành viên và một cuốn sách, với ngày mượn do thủ thư chọn. Hệ thống tự tính hạn trả và áp dụng các luật mượn. Khi thành viên trả sách, thủ thư ghi nhận ngày trả.\n\n**Why P1**: đây là nghiệp vụ chính của thư viện và là nơi áp dụng BR-01, BR-02, BR-03.\n**Independent test**: với một sách và một thành viên có sẵn, thủ thư lập phiếu, thấy số còn lại giảm 1, ghi nhận trả, thấy số còn lại tăng lại; các trường hợp vi phạm luật đều bị từ chối.\n\n**Acceptance**:\n1. **Given** thành viên chưa có phiếu nào và sách còn ít nhất 1 cuốn, **When** thủ thư lập phiếu với ngày mượn 2026-12-01, **Then** phiếu được tạo với hạn trả 2026-12-15 (BR-02); số còn lại của sách giảm 1 và số sách chưa trả của thành viên tăng 1.\n2. **Given** form lập phiếu, **When** thủ thư không chọn ngày mượn, **Then** ngày mượn mặc định là hôm nay.\n3. **Given** ngày mượn sau hôm nay, **When** thủ thư lưu phiếu, **Then** hệ thống từ chối và hiện mã lỗi kèm thông báo tiếng Việt.\n4. **Given** thành viên đang có 3 phiếu chưa trả, **When** thủ thư lập phiếu thứ 4, **Then** hệ thống từ chối theo BR-01 và hiện mã lỗi kèm thông báo tiếng Việt.\n5. **Given** thành viên đang có ít nhất 1 phiếu quá hạn, **When** thủ thư lập phiếu mới cho họ, **Then** hệ thống từ chối theo BR-03 và hiện mã lỗi kèm thông báo tiếng Việt.\n6. **Given** sách có số còn lại là 0, **When** thủ thư lập phiếu cho sách đó, **Then** hệ thống từ chối và hiện mã lỗi kèm thông báo tiếng Việt.\n7. **Given** thành viên đang mượn chưa trả một cuốn của sách X, **When** thủ thư lập thêm phiếu cho cùng sách X và các luật khác đều thoả, **Then** phiếu được tạo.\n8. **Given** một phiếu chưa trả, **When** thủ thư ghi nhận trả với ngày trả mặc định là hôm nay, **Then** phiếu chuyển sang \"Đã trả\"; số còn lại của sách tăng 1 và số sách chưa trả của thành viên giảm 1.\n9. **Given** một phiếu chưa trả, **When** thủ thư chọn ngày trả trước ngày mượn hoặc sau hôm nay, **Then** hệ thống từ chối và hiện mã lỗi kèm thông báo tiếng Việt.\n10. **Given** một phiếu đã trả, **When** thủ thư ghi nhận trả lần nữa, **Then** hệ thống từ chối và hiện mã lỗi kèm thông báo tiếng Việt.\n\n### US4 — Danh sách phiếu mượn và theo dõi quá hạn (P2)\n\nThủ thư xem tất cả phiếu mượn, lọc theo trạng thái Đang mượn / Quá hạn / Đã trả. Phiếu quá hạn được hiển thị nổi bật.\n\n**Why P2**: đề bài bắt buộc, nhưng chỉ dùng được khi đã lập được phiếu (US3).\n**Independent test**: với dữ liệu mẫu có đủ ba trạng thái, thủ thư lọc từng trạng thái và nhận ra ngay phiếu quá hạn.\n\n**Acceptance**:\n1. **Given** có phiếu ở cả ba trạng thái, **When** thủ thư mở danh sách phiếu, **Then** mỗi dòng hiển thị mã phiếu, thành viên, sách, ngày mượn, hạn trả, ngày trả (nếu có) và trạng thái.\n2. **Given** hôm nay là 2026-12-16 và một phiếu chưa trả có hạn trả 2026-12-15, **When** thủ thư xem danh sách, **Then** phiếu có trạng thái \"Quá hạn\" và được hiển thị nổi bật.\n3. **Given** hôm nay là 2026-12-15 và một phiếu chưa trả có hạn trả 2026-12-15, **When** thủ thư xem danh sách, **Then** phiếu có trạng thái \"Đang mượn\".\n4. **Given** có phiếu ở cả ba trạng thái, **When** thủ thư lọc theo một trạng thái, **Then** chỉ hiện phiếu thuộc trạng thái đó; mỗi phiếu thuộc đúng một trạng thái.\n5. **Given** ứng dụng vừa được cài với dữ liệu mẫu, **When** thủ thư mở danh sách phiếu, **Then** có ít nhất 1 phiếu quá hạn.\n\n### Edge cases\n\n- Danh sách rỗng hoặc tìm kiếm không có kết quả: hiển thị thông báo \"không có dữ liệu\", không hiện bảng trống.\n- Lập phiếu lùi ngày khiến hạn trả đã qua: phiếu là \"Quá hạn\" ngay khi tạo, và thành viên bị BR-03 chặn ở lần mượn sau (xem §9, câu hỏi mở OQ-02).\n- Sách hoặc thành viên đã xoá không xuất hiện trong lựa chọn khi lập phiếu.\n- Một lần lập phiếu vi phạm nhiều luật cùng lúc: hệ thống báo một lỗi theo thứ tự kiểm tra cố định (thứ tự này chốt trong DD của Phiếu mượn).\n- Trả sách đúng vào hạn trả, hoặc sau hạn trả: phiếu đều chuyển sang \"Đã trả\". Không có tiền phạt.\n\n## 4. Functional Requirements\n\n**Sách**\n- **FR-001** (US1): Danh sách sách MUST hiển thị mã, tên, tác giả, thể loại, số lượng và số còn lại. Số còn lại = số lượng − số phiếu chưa trả của sách.\n- **FR-002** (US1): Thủ thư MUST tìm được sách theo tên hoặc tác giả, khớp một phần, không phân biệt hoa thường.\n- **FR-003** (US1): Thủ thư MUST lọc được sách theo thể loại; bộ lọc kết hợp được với tìm kiếm.\n- **FR-004** (US1): Khi thêm sách, ô mã MUST được điền sẵn mã kế tiếp; thủ thư sửa được trước khi lưu. Mã MUST có dạng `B` + 4 chữ số và chưa từng được dùng, kể cả bởi sách đã xoá.\n- **FR-005** (US1): Tên, tác giả, thể loại MUST bắt buộc; số lượng MUST là số nguyên ≥ 1.\n- **FR-006** (US1): Thủ thư MUST sửa được sách, trừ mã sách.\n- **FR-007** (US1): Hệ thống MUST từ chối sửa số lượng xuống thấp hơn số phiếu chưa trả của sách.\n- **FR-008** (US1, BR-04): Hệ thống MUST từ chối xoá sách còn phiếu chưa trả.\n- **FR-009** (US1): Xoá sách MUST ẩn sách khỏi danh sách và khỏi lựa chọn khi lập phiếu, đồng thời giữ nguyên thông tin sách trên các phiếu cũ.\n\n**Thành viên**\n- **FR-010** (US2): Danh sách thành viên MUST hiển thị mã, họ tên, email, ngày đăng ký và số sách chưa trả.\n- **FR-011** (US2): Thủ thư MUST tìm được thành viên theo họ tên hoặc email, khớp một phần, không phân biệt hoa thường.\n- **FR-012** (US2): Khi thêm thành viên, ô mã MUST được điền sẵn mã kế tiếp; thủ thư sửa được trước khi lưu. Mã MUST có dạng `M` + 4 chữ số và chưa từng được dùng. Ngày đăng ký MUST là ngày tạo (hôm nay).\n- **FR-013** (US2): Họ tên MUST bắt buộc. Email MUST bắt buộc, đúng định dạng và duy nhất trong số các thành viên chưa xoá.\n- **FR-014** (US2): Thủ thư MUST sửa được họ tên và email của thành viên; mã và ngày đăng ký không sửa được.\n- **FR-015** (US2, BR-04): Hệ thống MUST từ chối xoá thành viên còn phiếu chưa trả.\n- **FR-016** (US2): Xoá thành viên MUST ẩn thành viên khỏi danh sách và khỏi lựa chọn khi lập phiếu, đồng thời giữ nguyên thông tin thành viên trên các phiếu cũ.\n\n**Mượn và trả**\n- **FR-017** (US3): Thủ thư MUST lập được phiếu mượn gồm đúng một thành viên chưa xoá, một sách chưa xoá và ngày mượn (mặc định hôm nay). Mỗi phiếu là một cuốn.\n- **FR-018** (US3): Hệ thống MUST từ chối ngày mượn sau hôm nay.\n- **FR-019** (US3, BR-02): Hạn trả MUST bằng ngày mượn + 14 ngày.\n- **FR-020** (US3, BR-01): Hệ thống MUST từ chối lập phiếu khi thành viên đang có 3 phiếu chưa trả.\n- **FR-021** (US3, BR-03): Hệ thống MUST từ chối lập phiếu khi thành viên đang có ít nhất 1 phiếu quá hạn.\n- **FR-022** (US3): Hệ thống MUST từ chối lập phiếu khi sách có số còn lại là 0.\n- **FR-023** (US3): Thành viên MUST được mượn nhiều cuốn của cùng một sách cùng lúc, miễn là thoả FR-020, FR-021, FR-022.\n- **FR-024** (US3): Thủ thư MUST ghi nhận trả được một phiếu chưa trả với ngày trả do thủ thư chọn (mặc định hôm nay). Ngày trả không được trước ngày mượn và không được sau hôm nay.\n- **FR-025** (US3): Hệ thống MUST từ chối ghi nhận trả một phiếu đã trả.\n\n**Danh sách phiếu**\n- **FR-026** (US4): Danh sách phiếu MUST hiển thị mã phiếu, thành viên, sách, ngày mượn, hạn trả, ngày trả (nếu có) và trạng thái.\n- **FR-027** (US4): Trạng thái phiếu MUST được xác định như sau: **Đã trả** nếu đã có ngày trả; **Quá hạn** nếu chưa trả và hôm nay sau hạn trả; **Đang mượn** nếu chưa trả và hôm nay không sau hạn trả.\n- **FR-028** (US4): Thủ thư MUST lọc được phiếu theo một trong ba trạng thái, hoặc xem tất cả.\n- **FR-029** (US4): Phiếu quá hạn MUST được hiển thị nổi bật so với các phiếu khác.\n\n**Chung**\n- **FR-030** (US1–US4): Mọi lỗi MUST có mã lỗi và thông báo tiếng Việt rõ ràng, hiển thị cho thủ thư.\n- **FR-031** (US4): Ứng dụng MUST có dữ liệu mẫu gồm sách, thành viên và phiếu ở cả ba trạng thái, trong đó có ít nhất 1 phiếu quá hạn.\n- **FR-032** (US3, US4): Ngày \"hôm nay\" mà mọi luật sử dụng MUST đến từ một nguồn duy nhất và thay được khi kiểm thử.\n\n## 5. Key Entities\n\n- **Sách**: một đầu sách của thư viện. Có mã (`B0001`), tên, tác giả, thể loại, số lượng. Số còn lại được suy ra từ số lượng và các phiếu chưa trả. Có thể ở trạng thái đã xoá (ẩn).\n- **Thành viên**: người được mượn sách. Có mã (`M0001`), họ tên, email, ngày đăng ký. Số sách chưa trả được suy ra từ các phiếu. Có thể ở trạng thái đã xoá (ẩn).\n- **Phiếu mượn**: ghi nhận một thành viên mượn một cuốn của một sách. Có mã phiếu, ngày mượn, hạn trả, ngày trả (khi đã trả). Trạng thái được suy ra theo FR-027. Một thành viên có nhiều phiếu; một sách có nhiều phiếu.\n\n## 6. Success Criteria\n\n- **SC-001**: 100% thao tác vi phạm BR-01, BR-02, BR-03, BR-04 và các luật ở FR-004…FR-025 bị từ chối, kèm mã lỗi và thông báo tiếng Việt.\n- **SC-002**: Sau mọi thao tác mượn, trả, sửa số lượng, số còn lại của sách và số sách chưa trả của thành viên luôn khớp với các phiếu (0 sai lệch khi kiểm tra trên dữ liệu mẫu).\n- **SC-003**: Thủ thư lập xong một phiếu mượn trong không quá 30 giây và không quá 4 thao tác, tính từ màn hình danh sách phiếu.\n- **SC-004**: Mở danh sách phiếu, thủ thư nhận ra mọi phiếu quá hạn mà không cần dùng bộ lọc.\n- **SC-005**: Thủ thư tìm thấy một sách hoặc thành viên đã biết tên trong không quá 10 giây.\n\n## 7. Scope\n\n**In (MVP)**: US1, US2, US3. US4 cũng bắt buộc theo đề bài, làm ngay sau MVP. Dữ liệu mẫu, thông báo lỗi tiếng Việt có mã lỗi.\n\n**Out (not now)**: đăng nhập, phân quyền, tiền phạt, gia hạn, đặt trước sách (đề bài cấm, không làm kể cả khi AI đề xuất). Ngoài ra không làm: sửa hoặc xoá phiếu mượn, quản lý nhiều chi nhánh, mã vạch, gửi thông báo hay email nhắc hạn, báo cáo thống kê, nhập/xuất dữ liệu, khôi phục sách hoặc thành viên đã xoá.\n\n## 8. Assumptions\n\n- Phiếu quá hạn là phiếu chưa trả mà hôm nay **sau** hạn trả; đúng ngày hạn trả vẫn là \"Đang mượn\".\n- Ba trạng thái loại trừ nhau: phiếu quá hạn không đồng thời thuộc \"Đang mượn\".\n- Sách có số còn lại là 0 thì không cho mượn (đề không ghi thành luật, nhưng không thể cho mượn cuốn không có).\n- Thể loại là chữ tự do; bộ lọc thể loại lấy từ các giá trị đang có.\n- Mã phiếu do hệ thống tự sinh; thủ thư không nhập.\n- Phiếu mượn không sửa và không xoá được; chỉ ghi nhận trả.\n- Tìm kiếm khớp một phần, không phân biệt hoa thường.\n- Chỉ có một thủ thư thao tác tại một thời điểm; không xử lý nhiều người sửa cùng lúc.\n\n## 9. Clarifications\n\n- 2026-12-01 Q: Mã sách và mã thành viên do ai tạo? → A: Hệ thống điền sẵn mã kế tiếp, thủ thư sửa được trước khi lưu (C). → FR-004, FR-012.\n- 2026-12-01 Q: Xoá sách hoặc thành viên chỉ còn phiếu đã trả thì lịch sử phiếu xử lý thế nào? → A: Xoá mềm (ẩn), phiếu cũ vẫn hiển thị đủ thông tin (A). → FR-009, FR-016.\n- 2026-12-01 Q: Sửa số lượng sách xuống thấp hơn số cuốn đang mượn? → A: Từ chối, báo lỗi có mã lỗi (A). → FR-007.\n- 2026-12-01 Q: Ngày mượn và ngày trả có chọn được không? → A: Thủ thư chọn được, không quá hôm nay (B). → FR-017, FR-018, FR-024.\n- 2026-12-01 Q: Một thành viên có được mượn 2 cuốn của cùng một sách khi cuốn trước chưa trả? → A: Có, chỉ bị giới hạn bởi BR-01 và số còn lại (B). → FR-023.\n\n### Câu hỏi còn mở (chờ người ra đề trả lời)\n\nHiện đang chạy theo giả định tạm thời. Khi có câu trả lời, MUST cập nhật tệp này trước rồi mới sửa code.\n\n| Mã | Câu hỏi | Giả định tạm thời |\n|----|---------|-------------------|\n| OQ-01 | Ngày mượn có được trước ngày đăng ký của thành viên không? | Không kiểm tra |\n| OQ-02 | Lập phiếu lùi ngày mà hạn trả đã qua (phiếu quá hạn ngay khi tạo) có được phép không? | Được phép |\n| OQ-03 | Email của thành viên đã xoá có được dùng lại cho thành viên mới không? | Được (FR-013 chỉ xét thành viên chưa xoá) |\n| OQ-04 | Mã thành viên có sửa được sau khi lưu không? (Đề chỉ nói mã sách không sửa được.) | Không sửa được (FR-014) |\n| OQ-05 | Mã của sách hoặc thành viên đã xoá có được dùng lại không? | Không (FR-004, FR-012) |\n"
+}
+```
+
+</details>
+
+<details><summary>Kết quả tool</summary>
+
+```
+File created successfully at: /Users/anlt/du3-ai/library-management/specs/product.md (file state is current in your context — no need to Read it back)
+```
+
+</details>
+
+### 🤖 Claude · 2026-12-01 09:31:02
+
+Mình đã viết xong [specs/product.md](specs/product.md). Đây là lần tạo mới, và tệp này dùng làm RD. Chưa commit.
+
+**User stories**
+
+| ID | Tên | Ưu tiên | Số kịch bản chấp nhận |
+|----|-----|---------|-----------------------|
+| US1 | Quản lý sách | P1 · MVP | 10 |
+| US2 | Quản lý thành viên | P1 · MVP | 8 |
+| US3 | Mượn và trả sách | P1 · MVP | 10 |
+| US4 | Danh sách phiếu và theo dõi quá hạn | P2 (vẫn bắt buộc theo đề) | 5 |
+
+Tổng cộng 32 yêu cầu chức năng (FR) và 5 tiêu chí thành công (SC). Yêu cầu nào áp dụng luật của đề thì ghi kèm mã luật, ví dụ `FR-020 (US3, BR-01)`, để sau này đặt tên test theo được.
+
+**Câu trả lời của bạn đã đưa vào đâu**
+- **Q1 (C):** ô mã được điền sẵn mã kế tiếp, thủ thư sửa được trước khi lưu, nhưng phải đúng định dạng và không trùng → FR-004, FR-012.
+- **Q2 (A):** xoá mềm. Sách hoặc thành viên bị ẩn, phiếu cũ vẫn hiện đủ tên → FR-009, FR-016.
+- **Q3 (A):** từ chối giảm số lượng xuống dưới số cuốn đang mượn → FR-007.
+- **Q4 (B):** thủ thư chọn được ngày mượn và ngày trả. Hai ngày này không được sau hôm nay, và ngày trả không được trước ngày mượn → FR-017, FR-018, FR-024.
+- **Q5 (B):** được mượn nhiều cuốn cùng một sách → FR-023.
+
+**Năm câu hỏi mới nảy ra từ câu trả lời Q1, Q2, Q4.** Mình ghi chúng vào bảng "Câu hỏi còn mở" ở §9, mỗi câu kèm một giả định tạm. Đây là danh sách câu hỏi mơ hồ mà đề yêu cầu có trong RD. Bạn nên gửi cho người ra đề:
+- **OQ-01:** ngày mượn có được trước ngày đăng ký của thành viên không?
+- **OQ-02:** lập phiếu lùi ngày đến mức vừa tạo đã quá hạn thì có được không?
+- **OQ-03:** email của thành viên đã xoá có dùng lại được không?
+- **OQ-04:** mã thành viên có sửa được sau khi lưu không?
+- **OQ-05:** mã của bản ghi đã xoá có dùng lại được không?
+
+**Mình tự chọn mặc định những điểm sau** (chi tiết ở §8). Bạn xem lại có muốn đổi không:
+- Đúng ngày hạn trả vẫn là "Đang mượn"; chỉ sau ngày đó mới là "Quá hạn".
+- Sách còn 0 cuốn thì không cho mượn, báo lỗi có mã lỗi.
+- Phiếu mượn không sửa hay xoá được, chỉ ghi nhận trả.
+- Mã phiếu do hệ thống tự sinh.
+- Thể loại là chữ tự do.
+
+**Bước tiếp theo**
+1. Bạn duyệt RD (cổng Bước 1) và ghi vào nhật ký. Nên commit RD trước khi có bất kỳ dòng code nào, vì đề giới hạn tổng điểm ở 50 nếu lịch sử commit cho thấy code có trước RD/BD.
+2. Chạy `/lite-plan <công nghệ bạn muốn dùng, hoặc "you choose">` để viết BD.
+
+### 🧑 Người dùng · 2026-12-01 09:51:13
+
+```
+<ide_opened_file>The user opened the file /Users/anlt/du3-ai/library-management/speckit-lite/commands/plan.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+```
+
+### 🧑 Người dùng · 2026-12-01 09:51:13
