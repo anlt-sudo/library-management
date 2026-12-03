@@ -1,0 +1,55 @@
+== Backend: dotnet test + coverage (ngưỡng line 80%) ==
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Library.Api -> /Users/anlt/du3-ai/library-management/library-management-be/src/Library.Api/bin/Debug/net8.0/Library.Api.dll
+  Library.Tests -> /Users/anlt/du3-ai/library-management/library-management-be/tests/Library.Tests/bin/Debug/net8.0/Library.Tests.dll
+  [coverlet] _mapping file name: 'CoverletSourceRootsMapping_Library.Tests'
+Test run for /Users/anlt/du3-ai/library-management/library-management-be/tests/Library.Tests/bin/Debug/net8.0/Library.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   158, Skipped:     0, Total:   158, Duration: 18 s - Library.Tests.dll (net8.0)
+  [coverlet] 
+  Calculating coverage result...
+   Generating report '/Users/anlt/du3-ai/library-management/library-management-be/tests/Library.Tests/coverage.cobertura.xml'
+
++-------------+--------+--------+--------+
+| Module      | Line   | Branch | Method |
++-------------+--------+--------+--------+
+| Library.Api | 98.12% | 90%    | 100%   |
++-------------+--------+--------+--------+
+
++---------+--------+--------+--------+
+|         | Line   | Branch | Method |
++---------+--------+--------+--------+
+| Total   | 98.12% | 90%    | 100%   |
++---------+--------+--------+--------+
+| Average | 98.12% | 90%    | 100%   |
++---------+--------+--------+--------+
+
+
+== Tổng coverage backend (ReportGenerator) ==
+  Line coverage: 97%
+  Branch coverage: 88.2% (286 of 324)
+  Method coverage: 100% (213 of 213)
+
+== Frontend: npm test ==
+
+> library-management-fe@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /Users/anlt/du3-ai/library-management/library-management-fe
+
+
+ Test Files  8 passed (8)
+      Tests  15 passed (15)
+   Start at  16:33:27
+   Duration  3.70s (environment 70%, setup 13%, tests 13%, transform 2%, import 2%, worker 1%)
+
+Environment  jsdom was created 8 times · 10.05s total, 70% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
