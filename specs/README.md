@@ -16,7 +16,7 @@ Tài liệu cho **người đọc** (người điều phối, người chấm, n
 | `specs/tasks.md` | Danh sách task theo phase, tick `[X]` khi xong |
 | `specs/logs/journal.md` | Nhật ký: cổng duyệt, lần AI sai, thay đổi yêu cầu |
 | `specs/logs/comparison.md` | So sánh không flow vs có flow |
-| `specs/logs/chat/` | Export chat log mọi phiên |
+| `_chat/` (gốc repo) | Export chat log mọi phiên, kể cả subagent và phiên "không flow" |
 | `.claude/agents/` | 5 vai: `ba`, `architect`, `dev`, `reviewer`, `qa` |
 | `.claude/skills/` | `add-entity`, `review-entity`, `change-request`, và `lite-*` (speckit-lite) |
 | `.claude/settings.json`, `.claude/hooks/` | Luật **ép buộc bằng công cụ** |

@@ -17,7 +17,7 @@
 
 - [X] T001 Ghi nhật ký các cổng đã qua: principles 1.1.0, RD (`467182a`), BD (`70c3fa3`), theo mẫu `YYYY-MM-DD | Bước/Cổng | PASS/FAIL/CHANGE | Lý do | Commit` — specs/logs/journal.md
 - [X] T002 [P] Tạo khung tệp so sánh: cùng một yêu cầu giao cho AI không có flow và có flow; tiêu chí so sánh (đúng BR, mã lỗi, test, phạm vi, số lần sửa) — specs/logs/comparison.md
-- [X] T003 [P] Tạo thư mục chat log kèm hướng dẫn export và quy ước tên tệp theo phiên — specs/logs/chat/README.md
+- [X] T003 [P] Tạo thư mục chat log kèm hướng dẫn export và quy ước tên tệp theo phiên — _chat/README.md
 - [X] T004 Cài speckit-lite cho Claude Code bằng `speckit-lite/install.sh . --agent claude`, giữ nguyên `specs/` đã có — .claude/skills/lite-*/, .lite/
 - [X] T005 [P] Viết vai BA: đọc principles + đề; được làm / không được làm / đầu vào / đầu ra; chỉ ghi `specs/product.md` — .claude/agents/ba.md
 - [X] T006 [P] Viết vai Architect: chỉ ghi `specs/architecture.md`; không viết code — .claude/agents/architect.md
@@ -216,7 +216,7 @@
 - [ ] T117 Chạy thí nghiệm so sánh không flow vs có flow, ghi kết quả và chỉ ra flow đã giúp gì — specs/logs/comparison.md
 - [ ] T118 Chạy `/lite-check include code`, sửa lệch (qua `/change-request` nếu đụng RD/BD/DD) — —
 - [ ] T119 Chạy lại toàn bộ Checkpoint ở trên và lệnh coverage cuối; cập nhật báo cáo coverage — specs/ut/coverage/
-- [ ] T120 Export chat log của mọi phiên vào thư mục chat — specs/logs/chat/
+- [ ] T120 Export chat log của mọi phiên vào thư mục `_chat/` — _chat/
 
 ---
 

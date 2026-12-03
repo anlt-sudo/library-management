@@ -84,7 +84,10 @@ library-management/
 │   ├── dd/                        # DD: book.md, member.md, loan.md
 │   ├── review/                    # Code Review Report: book.md, member.md, loan.md
 │   ├── ut/                        # UT: book.md, member.md, loan.md + coverage/
-│   └── logs/                      # journal.md, comparison.md, chat/
+│   └── logs/                      # journal.md, comparison.md, evaluation.md
+├── _chat/                         # chat log mọi phiên (README.md, export_chat.py, index.md, raw/, <phiên>.md)
+├── scripts/
+│   └── test-coverage.sh           # chạy test BE + FE, in tổng coverage ra terminal, ghi test-output.txt
 ├── library-management-be/
 │   ├── LibraryManagement.sln
 │   ├── Dockerfile                 # image backend cho dịch vụ api (build nhiều tầng: sdk:8.0 → aspnet:8.0)
@@ -552,6 +555,7 @@ Expected:
 - 2026-12-01 **Phase 3: `test-setup.ts` thay `Request` bằng bản ghép URL tương đối với `location.origin`** — `Request` của Node không nhận `/api/...` như trình duyệt, nên test trang gọi API qua RTK Query không chạy được (alternatives: đặt `VITE_API_BASE_URL` tuyệt đối khi test — khác cấu hình thật). Lớp CSS mới cho bảng/form (`.toolbar`, `.card`, `.table`, `.input`, `.form-grid`, `.btn--sm`, `.btn--outline-danger`) dùng các biến ở §5.2.
 - 2026-12-01 **Backend chạy được bằng Docker Compose (dịch vụ `api`, bật mặc định cùng `db`)** — yêu cầu thay đổi của người điều phối; thay quyết định "chỉ đóng gói CSDL" ở §2. Thêm `library-management-be/Dockerfile` (sdk:8.0 → aspnet:8.0), `.dockerignore`, biến `API_PORT`, `TZ` trong `.env.example`. `TZ=Asia/Ho_Chi_Minh` để "hôm nay" (FR-032) trong container khớp giờ Việt Nam. Vẫn giữ cách `dotnet run` cho lúc sửa code (alternatives: đặt `api` trong profile riêng — người điều phối chọn bật mặc định; đóng gói cả frontend — không có yêu cầu).
 - 2026-12-02 **Frontend chạy được bằng Docker Compose (dịch vụ `web`, bật mặc định cùng `db`, `api`)** — yêu cầu thay đổi của người điều phối; thay quyết định "frontend chạy bằng Vite, không đóng gói" ở §2. Build tĩnh bằng `node:22-alpine`, phục vụ bằng `nginx:alpine`; nginx proxy `/api` tới `api:5080` nên giữ `VITE_API_BASE_URL=/api`, không sửa code FE. Cổng `${WEB_PORT:-8080}` để chạy song song được với `npm run dev`. Thêm `library-management-fe/Dockerfile`, `.dockerignore`, `nginx.conf`, biến `WEB_PORT` trong `.env.example` (alternatives: Vite dev server trong container — phải sửa `vite.config.ts`; cổng 5173 — trùng `npm run dev`; đặt `web` trong profile riêng — người điều phối chọn bật mặc định).
+- 2026-12-03 **Chat log chuyển từ `specs/logs/chat/` ra `_chat/` ở gốc repo** — yêu cầu nộp bài của người điều phối (chat log của mọi phiên, kể cả subagent, nằm trong `_chat/`). Chỉ đổi vị trí thư mục tài liệu, không đổi chức năng, luật, API hay DB. `export_chat.py` đọc thêm phiên "không flow" (`~/library-noflow`, vào `_chat/raw/noflow/`) và transcript subagent (`<phiên>/subagents/*.jsonl`). Đường dẫn cũ trong các dòng nhật ký và tệp export cũ là lịch sử, không sửa Cùng đợt thêm `scripts/test-coverage.sh` (một lệnh chạy test BE + FE và in tổng coverage, ghi `test-output.txt`) theo yêu cầu nộp bài; các lệnh riêng lẻ trong README vẫn giữ nguyên. (alternatives: giữ `specs/logs/chat/` và thêm liên kết — không đáp ứng yêu cầu `_chat/`).
 
 ## 12. Risks & Open Questions
 

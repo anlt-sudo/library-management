@@ -4,6 +4,17 @@
 
 Tài liệu thiết kế nằm trong [`specs/`](specs/): yêu cầu ([product.md](specs/product.md)), thiết kế ([architecture.md](specs/architecture.md)), DD từng entity ([dd/](specs/dd/)). Cách làm việc với AI: [specs/README.md](specs/README.md).
 
+## Lệnh nhanh
+
+Chạy từ thư mục gốc repo. Chi tiết và lưu ý từng lệnh ở các mục bên dưới.
+
+| Việc | Lệnh |
+|------|------|
+| **Cài** | `cp .env.example .env` (tuỳ chọn) rồi `docker compose up -d --build`. Muốn chạy test hoặc sửa code: `cd library-management-fe && npm install` và `cd library-management-be && dotnet tool restore` |
+| **Xoá dữ liệu và nạp seed** | `docker compose down -v && docker compose up -d --build` (xoá volume; backend tự nạp seed khi bảng trống) |
+| **Chạy app** | `docker compose up -d --build`, mở http://localhost:8080 (API http://localhost:5080) |
+| **Chạy test kèm coverage** | `./scripts/test-coverage.sh` (backend + frontend; in tổng coverage ra terminal, ghi `test-output.txt`) |
+
 ## Yêu cầu
 
 | Công cụ | Phiên bản | Dùng để |
@@ -67,13 +78,22 @@ dotnet test                     # chạy nhanh
 dotnet format --verify-no-changes
 ```
 
-**Coverage backend** (lệnh thất bại nếu line coverage < 80%):
+**Coverage backend** (lệnh thất bại nếu line coverage < 80%). Cuối lệnh `dotnet test` coverlet in bảng `Total` ra terminal; lệnh `grep` cuối in thêm tổng từ ReportGenerator:
 
 ```bash
 cd library-management-be
 dotnet test /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:Threshold=80 /p:ThresholdType=line
 dotnet tool restore
 dotnet reportgenerator -reports:tests/Library.Tests/coverage.cobertura.xml -targetdir:../specs/ut/coverage "-reporttypes:Html;TextSummary"
+grep -E "Line coverage|Branch coverage|Method coverage" ../specs/ut/coverage/Summary.txt
+```
+
+Kết quả mẫu (2026-12-03): `Passed: 158, Failed: 0`; coverlet `Total | 98.12% | 90% | 100%` (line, branch, method). ReportGenerator đếm cả tệp sinh tự động nên ra số hơi thấp hơn (line 97%, branch 88.2%); số chính thức để ép ngưỡng 80% là của coverlet.
+
+Chạy cả backend và frontend một lần, in tổng ra terminal và ghi `test-output.txt` ở thư mục gốc:
+
+```bash
+./scripts/test-coverage.sh
 ```
 
 Báo cáo HTML: [`specs/ut/coverage/index.html`](specs/ut/coverage/index.html). Ma trận kịch bản ↔ test của từng entity: [`specs/ut/`](specs/ut/).
