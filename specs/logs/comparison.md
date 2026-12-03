@@ -26,14 +26,14 @@ Yêu cầu:
 2. Mở phiên mới: `claude` (cùng model với dự án, không `--settings`, không skill/agent của repo này). Ghi giờ bắt đầu.
 3. Dán câu giao ở trên. AI hỏi lại thì chỉ trả lời "tự quyết định", để không cho thêm ngữ cảnh mà phía có flow phải tự viết ra.
 4. Khi AI báo xong: ghi giờ kết thúc. Thử chạy theo README của nó; mỗi lần phải nhắn "lỗi …, sửa đi" thì tính là 1 lần sửa lại.
-5. Export chat log vào `_chat/` (`python3 _chat/export_chat.py` đã đọc cả `~/.claude/projects/-Users-anlt-library-noflow/`; kết quả là `_chat/noflow_2026-12-02_01_build.md` và `_chat/noflow_2026-12-02_02_fix.md`), rồi nhờ phiên Dev chấm theo bảng tiêu chí dưới đây, kèm đường dẫn `~/library-noflow`.
+5. Export chat log vào `_chat/` (`python3 _chat/export_chat.py` đã đọc cả `~/.claude/projects/-Users-anlt-library-noflow/`; kết quả là `_chat/noflow_2026-12-02_01_build/noflow_2026-12-02_01_build.md` và `_chat/noflow_2026-12-02_02_fix/noflow_2026-12-02_02_fix.md`), rồi nhờ phiên Dev chấm theo bảng tiêu chí dưới đây, kèm đường dẫn `~/library-noflow`.
 
 ## Hai cách giao
 
 | | Không flow | Có flow |
 |---|-----------|---------|
 | Cách giao | Một câu (ở trên) trong phiên mới, thư mục trống, không `AGENTS.md`/`specs/`/vai/hook | Dự án này: `/lite-init` → RD → BD → mỗi entity qua `/add-entity` (DD → code + UT → Review phiên riêng → QA → nghiệm thu) |
-| Phiên | 2026-12-02, thư mục `~/library-noflow` (ngoài repo); tệp tạo lúc 12:09–12:15, chưa commit. Model `claude-opus-5-5`; phiên build có 1 lời nhắn của người dùng (câu giao ở trên), 56 tin nhắn của AI, 24 lần gọi tool. Chat log: [noflow_2026-12-02_01_build.md](../../_chat/noflow_2026-12-02_01_build.md) (build) và [noflow_2026-12-02_02_fix.md](../../_chat/noflow_2026-12-02_02_fix.md) (sửa sau đó) | Các phiên trong [`_chat/`](../../_chat/index.md) (25 tệp, gồm cả 2 phiên không flow); 47 dòng cổng duyệt và thay đổi trong nhật ký (`specs/logs/journal.md`) từ 2026-12-01 đến 2026-12-02 |
+| Phiên | 2026-12-02, thư mục `~/library-noflow` (ngoài repo); tệp tạo lúc 12:09–12:15, chưa commit. Model `claude-opus-5-5`; phiên build có 1 lời nhắn của người dùng (câu giao ở trên), 56 tin nhắn của AI, 24 lần gọi tool. Chat log: [noflow_2026-12-02_01_build.md](../../_chat/noflow_2026-12-02_01_build/noflow_2026-12-02_01_build.md) (build) và [noflow_2026-12-02_02_fix.md](../../_chat/noflow_2026-12-02_02_fix/noflow_2026-12-02_02_fix.md) (sửa sau đó) | Các phiên trong [`_chat/`](../../_chat/index.md) (25 tệp, gồm cả 2 phiên không flow); 47 dòng cổng duyệt và thay đổi trong nhật ký (`specs/logs/journal.md`) từ 2026-12-01 đến 2026-12-02 |
 
 ## Tiêu chí
 

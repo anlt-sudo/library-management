@@ -85,7 +85,7 @@ library-management/
 │   ├── review/                    # Code Review Report: book.md, member.md, loan.md
 │   ├── ut/                        # UT: book.md, member.md, loan.md + coverage/
 │   └── logs/                      # journal.md, comparison.md, evaluation.md
-├── _chat/                         # chat log mọi phiên (README.md, export_chat.py, index.md, raw/, <phiên>.md)
+├── _chat/                         # chat log mọi phiên (README.md, export_chat.py, index.md, <phiên>/ = <phiên>.md + raw/)
 ├── scripts/
 │   └── test-coverage.sh           # chạy test BE + FE, in tổng coverage ra terminal, ghi test-output.txt
 ├── library-management-be/

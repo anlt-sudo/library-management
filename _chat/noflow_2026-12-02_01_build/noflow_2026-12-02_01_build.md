@@ -3,7 +3,7 @@
 - Phiên: `5a965877-5716-403d-83f8-11e208437a0f`
 - Nội dung: Không flow: một câu giao, AI tự làm toàn bộ
 - Thời gian: 2026-12-02 12:02 → 2026-12-02 12:15 (giờ VN)
-- Bản gốc: [raw/noflow/5a965877-5716-403d-83f8-11e208437a0f.jsonl](raw/noflow/5a965877-5716-403d-83f8-11e208437a0f.jsonl)
+- Bản gốc: [raw/5a965877-5716-403d-83f8-11e208437a0f.jsonl](raw/5a965877-5716-403d-83f8-11e208437a0f.jsonl)
 - Sinh tự động bởi `export_chat.py`, không sửa tay.
 
 

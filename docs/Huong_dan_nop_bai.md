@@ -97,8 +97,9 @@ npm run build                   # tsc -b && vite build
 
 Quy tắc trong [_chat/README.md](../_chat/README.md):
 
-- `raw/` là bản chép nguyên byte từ `~/.claude/projects/-Users-anlt-du3-ai-library-management/` (`<phiên>.jsonl`, thư mục `tool-results/` và `subagents/`); phiên "không flow" nằm ở `raw/noflow/`. Không sửa tay.
-- `YYYY-MM-DD_<số>_<vai>.md` là bản đọc được, sinh bằng script. Không sửa tay.
+- Mỗi phiên là một thư mục con `_chat/<phiên>/` (vd. `2026-12-02_01_reviewer/`). Phiên "không flow" có tiền tố `noflow_`.
+- `<phiên>/raw/` là bản chép nguyên byte từ `~/.claude/projects/` (`<id>.jsonl`, thư mục `tool-results/` và `subagents/`). Không sửa tay.
+- `<phiên>/<phiên>.md` là bản đọc được, sinh bằng script. Không sửa tay.
 - `index.md` là danh mục phiên ↔ tệp, để đối chiếu với nhật ký.
 
 Các bước khi nộp:
@@ -107,11 +108,11 @@ Các bước khi nộp:
 # 1. Nếu có phiên mới: thêm vào dict SESSIONS trong _chat/export_chat.py
 #    (xem danh sách phiên: ls ~/.claude/projects/-Users-anlt-du3-ai-library-management/*.jsonl)
 
-# 2. Export lại: chép raw/ (kèm tool-results, subagents) và sinh tệp .md đọc được
+# 2. Export lại: chép raw/ của từng phiên (kèm tool-results, subagents) và sinh tệp .md đọc được
 python3 _chat/export_chat.py
 ```
 
-Script đọc cả `~/.claude/projects/-Users-anlt-library-noflow/` (phiên "không flow", vào `_chat/raw/noflow/`). Nếu script in ra `Phiên chưa phân loại (thêm vào SESSIONS): ...` thì phải thêm phiên đó vào `SESSIONS` rồi export lại. Không được bỏ qua. Phiên đang chạy chỉ được export đến lúc chạy script, nên chạy lại sau phiên cuối.
+Script đọc cả `~/.claude/projects/-Users-anlt-library-noflow/` (phiên "không flow", vào thư mục `_chat/noflow_*/`). Nếu script in ra `Phiên chưa phân loại (thêm vào SESSIONS): ...` thì phải thêm phiên đó vào `SESSIONS` rồi export lại. Không được bỏ qua. Phiên đang chạy chỉ được export đến lúc chạy script, nên chạy lại sau phiên cuối.
 
 **Subagent.** Script tự export `<phiên>/subagents/*.jsonl` thành tệp `<tên phiên>_sub-<id>.md`. Ngày 2026-12-03 chạy `find ~/.claude/projects -type d -name subagents` không thấy thư mục nào (cả `-Users-anlt-du3-ai-library-management` và `-Users-anlt-library-noflow`), nên `_chat/index.md` ghi 0 transcript subagent. Phiên Reviewer là phiên riêng (`2026-12-02_01_reviewer`). Trước khi nộp, chạy lại lệnh `find` và `export_chat.py` để chắc chắn không có subagent mới.
 
