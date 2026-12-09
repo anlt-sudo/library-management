@@ -30,5 +30,10 @@ Sinh bởi `export_chat.py`. Mỗi phiên là một thư mục con: bản đọc
 | 24 | 2026-12-03 10:17 | [2026-12-03_03_submission/2026-12-03_03_submission.md](2026-12-03_03_submission/2026-12-03_03_submission.md) | `603910b2-5e01-4833-ab9b-96d43ef5782d` | Hướng dẫn nộp bài, đo so sánh không flow / có flow (evaluation.md) |
 | 25 | 2026-12-03 16:30 | [2026-12-03_04_deliverables/2026-12-03_04_deliverables.md](2026-12-03_04_deliverables/2026-12-03_04_deliverables.md) | `93ef01ac-d5e9-463d-a74b-92b05ac96095` | Cập nhật thư mục kết quả: README, _chat/, comparison, journal |
 | 26 | 2026-12-03 17:00 | [2026-12-03_05_guide/2026-12-03_05_guide.md](2026-12-03_05_guide/2026-12-03_05_guide.md) | `46114b50-6284-49f4-89ac-9bd8ab338658` | Hướng dẫn nạp seed, test BR-03 và clock giả, bin/obj/target, đổi cấu trúc _chat/ |
+| 27 | 2026-12-09 08:26 | [2026-12-09_01_change-request/2026-12-09_01_change-request.md](2026-12-09_01_change-request/2026-12-09_01_change-request.md) | `5565a615-5997-4124-b767-51e2ab46669b` | /change-request năm xuất bản + bỏ phân trang: RD/BD/DD, /lite-tasks, /add-entity book (T128–T146) |
+| 28 | 2026-12-09 09:41 | [2026-12-09_02_reviewer/2026-12-09_02_reviewer.md](2026-12-09_02_reviewer/2026-12-09_02_reviewer.md) | `25ac713d-dd65-4309-8dc1-12821f8bf17e` | /review-entity member, book (bị ngắt giữa chừng) |
+| 29 | 2026-12-09 09:47 | [2026-12-09_03_reviewer/2026-12-09_03_reviewer.md](2026-12-09_03_reviewer/2026-12-09_03_reviewer.md) | `37306593-7074-46a1-8d19-25947894d174` | /review-entity book, member, loan; ghi kết quả review vào journal |
+| 30 | 2026-12-09 10:00 | [2026-12-09_04_logs/2026-12-09_04_logs.md](2026-12-09_04_logs/2026-12-09_04_logs.md) | `7a414151-233e-4799-89f7-563d5a6428d2` | Ghi log kết quả review vào journal |
+| 31 | 2026-12-09 10:17 | [2026-12-09_05_logs/2026-12-09_05_logs.md](2026-12-09_05_logs/2026-12-09_05_logs.md) | `f64924fb-5c04-456e-aea8-f426f65973a1` | Export chat log theo từng phiên |
 
-Tổng: 26 tệp, trong đó 0 transcript subagent.
+Tổng: 31 tệp, trong đó 0 transcript subagent.

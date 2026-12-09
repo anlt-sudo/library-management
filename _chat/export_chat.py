@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 PROJECTS = Path.home() / ".claude/projects"
 SOURCES = [
     PROJECTS / "-Users-anlt-du3-ai-library-management",
+    PROJECTS / "-Users-anlt-library-management-library-management",  # dự án chuyển thư mục từ 2026-12-09
     PROJECTS / "-Users-anlt-library-noflow",  # phiên "không flow": tên phiên có tiền tố noflow_
 ]
 OUT = Path(__file__).resolve().parent
@@ -53,6 +54,11 @@ SESSIONS = {
     "603910b2": ("2026-12-03_03_submission", "Hướng dẫn nộp bài, đo so sánh không flow / có flow (evaluation.md)"),
     "93ef01ac": ("2026-12-03_04_deliverables", "Cập nhật thư mục kết quả: README, _chat/, comparison, journal"),
     "46114b50": ("2026-12-03_05_guide", "Hướng dẫn nạp seed, test BR-03 và clock giả, bin/obj/target, đổi cấu trúc _chat/"),
+    "5565a615": ("2026-12-09_01_change-request", "/change-request năm xuất bản + bỏ phân trang: RD/BD/DD, /lite-tasks, /add-entity book (T128–T146)"),
+    "25ac713d": ("2026-12-09_02_reviewer", "/review-entity member, book (bị ngắt giữa chừng)"),
+    "37306593": ("2026-12-09_03_reviewer", "/review-entity book, member, loan; ghi kết quả review vào journal"),
+    "7a414151": ("2026-12-09_04_logs", "Ghi log kết quả review vào journal"),
+    "f64924fb": ("2026-12-09_05_logs", "Export chat log theo từng phiên"),
     # Phiên "không flow" (thư mục ~/library-noflow, ngoài repo)
     "5a965877": ("noflow_2026-12-02_01_build", "Không flow: một câu giao, AI tự làm toàn bộ"),
     "1355f39b": ("noflow_2026-12-02_02_fix", "Không flow: người điều phối nhờ sửa lỗi container api (12-02) và thêm coverlet (12-03)"),
