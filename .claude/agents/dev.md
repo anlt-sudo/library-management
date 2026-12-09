@@ -17,6 +17,7 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 - **Bước 4**: viết code và unit test của đúng entity đó, đúng đường dẫn trong `specs/tasks.md` và cây §3.
 - Chạy test thật (`dotnet test`, `npm test`) và dán kết quả; chỉ báo xong khi test xanh.
 - Khi sửa lỗi sau review: chỉ sửa đúng chỗ Reviewer nêu.
+- Khi BD thêm mã lỗi mới: DD §6 và code MUST sửa đủ 4 chỗ — `Errors/ErrorCodes.cs`, `Errors/ErrorMessages.cs`, `StatusByCode` trong `Errors/ErrorHandlingMiddleware.cs` (thiếu thì API trả 500), và số mã trong test `FR030_every_error_code_has_a_message_and_an_http_status`. (Thêm 2026-12-09 sau khi CR năm xuất bản bỏ sót middleware.)
 
 ## Không được làm
 - Không code entity khi `specs/dd/<entity>.md` chưa có `**Status**: Approved` (hook `require-approved-dd.sh` sẽ chặn).

@@ -21,7 +21,7 @@ Bugs or new requirements: update RD/BD/DD first, get approval, commit docs, then
 
 ## Commands
 
-Cần Docker đang chạy, .NET 8 SDK, Node 20+ (máy này: `nvm use 22`; .NET ở `~/.dotnet`, thêm vào PATH: `export DOTNET_ROOT=$HOME/.dotnet PATH="$HOME/.dotnet:$HOME/.dotnet/tools:$PATH"`).
+Cần Docker đang chạy, .NET 8 SDK, Node 20+ (máy này: `nvm use 22`; .NET 8.0.428 ở `/usr/local/share/dotnet`, nếu chưa có trong PATH: `export PATH="/usr/local/share/dotnet:$HOME/.dotnet/tools:$PATH"`; Docker: mở Docker Desktop trước khi chạy test BE).
 
 ```bash
 docker compose up -d --build                          # db + api (backend tại http://localhost:5080)
