@@ -1,6 +1,6 @@
 # Thư viện Sách Mini — Architecture
 
-**Status**: Draft | **Created**: 2026-12-01 | **Updated**: 2026-12-01
+**Status**: Draft | **Created**: 2026-12-01 | **Updated**: 2026-12-09 (yêu cầu thay đổi: năm xuất bản của sách; bỏ phân trang)
 **Based on**: specs/product.md, specs/principles.md
 
 > Tệp này đóng vai trò **BD (Basic Design)**: kiến trúc (§1–3), thiết kế DB (§4), danh sách API và màn hình (§5), bảng mã lỗi (§5.3).
@@ -110,7 +110,7 @@ library-management/
 │   │   │   ├── BookRepository.cs
 │   │   │   ├── MemberRepository.cs
 │   │   │   └── LoanRepository.cs
-│   │   ├── Domain/                # BaseEntity, Book, Member, Loan, LoanStatus
+│   │   ├── Domain/                # BaseEntity, Book, Member, Loan, LoanStatus, BookSort
 │   │   ├── Dtos/
 │   │   │   ├── Common/            # BaseDto, ApiResponse, ApiError
 │   │   │   ├── BookDtos.cs        # BookDto, CreateBookRequest, UpdateBookRequest
@@ -144,7 +144,7 @@ library-management/
         ├── api/                   # baseApi.ts (RTK Query, bóc ApiResponse), types.ts (ApiResponse, ApiError, DTO)
         ├── components/
         │   ├── layout/            # AppLayout, Sidebar, Header
-        │   └── …                  # Tabs, Pagination, StatusBadge, FormField, Modal, ConfirmDialog, ErrorBanner, EmptyState
+        │   └── …                  # Tabs, StatusBadge, FormField, Modal, ConfirmDialog, ErrorBanner, EmptyState
         └── features/
             ├── books/             # booksApi.ts, BookListPage.tsx, BookForm.tsx
             ├── members/           # membersApi.ts, MemberListPage.tsx, MemberForm.tsx
@@ -184,10 +184,10 @@ Controller ──► I*Service ──► I*Repository ──► LibraryDbContext
 
 | Interface | Kế thừa | Thêm |
 |-----------|---------|------|
-| `IBookRepository` | `IBaseRepository<Book>` | `SearchAsync(search, category)`, `GetCategoriesAsync()`, `CountActiveLoansAsync(bookId)` |
+| `IBookRepository` | `IBaseRepository<Book>` | `SearchAsync(search, category, sort)`, `GetCategoriesAsync()`, `CountActiveLoansAsync(bookId)` |
 | `IMemberRepository` | `IBaseRepository<Member>` | `SearchAsync(search)`, `EmailExistsAsync(email, excludeMemberId)`, `CountActiveLoansAsync(memberId)` |
 | `ILoanRepository` | `IBaseRepository<Loan>` | `ListAsync(status, today)`, `CountActiveByMemberAsync(memberId)`, `HasOverdueAsync(memberId, today)` |
-| `IBookService` | `IBaseService<BookDto, CreateBookRequest, UpdateBookRequest>` | `SearchAsync(search, category)`, `GetCategoriesAsync()` |
+| `IBookService` | `IBaseService<BookDto, CreateBookRequest, UpdateBookRequest>` | `SearchAsync(search, category, sort)`, `GetCategoriesAsync()` |
 | `IMemberService` | `IBaseService<MemberDto, CreateMemberRequest, UpdateMemberRequest>` | `SearchAsync(search)` |
 | `ILoanService` | không kế thừa `IBaseService` | `ListAsync(status)`, `CreateAsync(CreateLoanRequest)`, `ReturnAsync(code, ReturnLoanRequest)` |
 
@@ -206,6 +206,7 @@ Controller ──► I*Service ──► I*Repository ──► LibraryDbContext
 | Title | string | bắt buộc; 1–200 ký tự |
 | Author | string | bắt buộc; 1–100 ký tự |
 | Category | string | bắt buộc; 1–50 ký tự; chữ tự do |
+| PublishedYear | int? | không bắt buộc (`null` = không có năm); nếu có: số nguyên, `1900 ≤ PublishedYear ≤ năm của today` (`today` từ `TimeProvider`, FR-032); sửa được và xoá được về `null` (FR-033). Cột `integer NULL`, không ràng buộc CHECK (cận trên thay đổi theo năm nên kiểm tra ở service) |
 | Quantity | int | bắt buộc; 1–9999; không nhỏ hơn số phiếu chưa trả của sách (FR-007) |
 | IsDeleted | bool | mặc định `false`; `true` khi xoá mềm (FR-009) |
 | *Available* | int (tính ra) | `Quantity − count(Loan where BookId = Id and ReturnDate is null)`; không lưu |
@@ -264,19 +265,19 @@ Mọi API dưới `/api`, dữ liệu JSON. Ngày có dạng `yyyy-MM-dd`. Trạ
 Cột **Output** trong bảng dưới ghi mã HTTP và kiểu của `data`.
 
 **DTO** (đều kế thừa `BaseDto { code }`)
-- `BookDto`: `{ code, title, author, category, quantity, available }`
+- `BookDto`: `{ code, title, author, category, publishedYear, quantity, available }` (`publishedYear`: số hoặc `null`)
 - `MemberDto`: `{ code, fullName, email, registeredDate, activeLoanCount }`
 - `LoanDto`: `{ code, memberCode, memberName, bookCode, bookTitle, loanDate, dueDate, returnDate, status }`
 
 | Interface | Input | Output | Errors | Story |
 |-----------|-------|--------|--------|-------|
 | `GET /api/health` | — | `200 { status: "ok" }` | — | Phase 0 |
-| `GET /api/books` | query `search?`, `category?` | `200 BookDto[]` sắp theo `code` | — | US1 (FR-001..003) |
+| `GET /api/books` | query `search?`, `category?`, `sort?` = `year_asc`\|`year_desc` (bỏ trống = theo `code`) | `200 BookDto[]`: mặc định sắp theo `code` tăng dần; `year_asc`/`year_desc` sắp theo `publishedYear`, sách không có năm luôn cuối, cùng năm sắp theo `code` tăng dần; sắp trên toàn bộ kết quả sau khi tìm/lọc | 400 `INVALID_REQUEST` (sort lạ) | US1 (FR-001..003, FR-034) |
 | `GET /api/books/categories` | — | `200 string[]` các thể loại đang có, sắp A→Z | — | US1 (FR-003) |
 | `GET /api/books/next-code` | — | `200 { code }` | 409 `CODE_EXHAUSTED` | US1 (FR-004) |
 | `GET /api/books/{code}` | — | `200 BookDto` | 404 `BOOK_NOT_FOUND` | US1 |
-| `POST /api/books` | `{ code, title, author, category, quantity }` | `201 BookDto` | 400 `VALIDATION_REQUIRED`, `VALIDATION_MAX_LENGTH`, `BOOK_CODE_INVALID`, `BOOK_QUANTITY_INVALID`; 409 `BOOK_CODE_DUPLICATE` | US1 (FR-004, 005) |
-| `PUT /api/books/{code}` | `{ title, author, category, quantity }` | `200 BookDto` | 404 `BOOK_NOT_FOUND`; 400 như POST (trừ mã); 409 `BOOK_QUANTITY_BELOW_ON_LOAN` | US1 (FR-005..007) |
+| `POST /api/books` | `{ code, title, author, category, publishedYear?, quantity }` (`publishedYear`: số nguyên, chuỗi chữ số, hoặc `null`/rỗng = không có năm) | `201 BookDto` | 400 `VALIDATION_REQUIRED`, `VALIDATION_MAX_LENGTH`, `BOOK_CODE_INVALID`, `BOOK_PUBLISHED_YEAR_INVALID`, `BOOK_QUANTITY_INVALID`; 409 `BOOK_CODE_DUPLICATE` | US1 (FR-004, 005, 033) |
+| `PUT /api/books/{code}` | `{ title, author, category, publishedYear?, quantity }` (`publishedYear` như POST; `null`/rỗng = xoá năm) | `200 BookDto` | 404 `BOOK_NOT_FOUND`; 400 như POST (trừ mã); 409 `BOOK_QUANTITY_BELOW_ON_LOAN` | US1 (FR-005..007, 033) |
 | `DELETE /api/books/{code}` | — | `200 null` | 404 `BOOK_NOT_FOUND`; 409 `BOOK_HAS_ACTIVE_LOANS` | US1 (FR-008, 009) |
 | `GET /api/members` | query `search?` | `200 MemberDto[]` sắp theo `code` | — | US2 (FR-010, 011) |
 | `GET /api/members/next-code` | — | `200 { code }` | 409 `CODE_EXHAUSTED` | US2 (FR-012) |
@@ -299,7 +300,7 @@ Giao diện theo bộ ảnh mẫu trong `specs/ui-templates/` (một UI kit ngâ
 | Ảnh mẫu | Lấy gì | Dùng cho |
 |---------|--------|----------|
 | Mọi ảnh (vd. `Dashboard for Tab.jpg`) | Khung chung: sidebar trái nền trắng (tên app + menu; mục đang chọn có vạch dọc xanh bên trái và chữ xanh, mục khác chữ xám); header trắng (tiêu đề trang bên trái, ô tìm kiếm bo tròn bên phải); vùng nội dung nền xám nhạt | `AppLayout` (`Sidebar`, `Header`) |
-| `Transaction for Tab.jpg` | Hàng tab có gạch chân xanh ở tab đang chọn; bảng trong thẻ trắng bo góc, tiêu đề cột chữ xám xanh, dòng kẻ mảnh; nút viền bo tròn ở cột cuối; phân trang "‹ Trước · 1 2 3 · Sau ›" ở góc phải dưới, trang hiện tại là ô xanh đặc | `/loans` (tab trạng thái); phân trang cho cả 3 bảng |
+| `Transaction for Tab.jpg` | Hàng tab có gạch chân xanh ở tab đang chọn; bảng trong thẻ trắng bo góc, tiêu đề cột chữ xám xanh, dòng kẻ mảnh; nút viền bo tròn ở cột cuối | `/loans` (tab trạng thái); kiểu bảng cho cả 3 bảng. **Không lấy phân trang** của mẫu (OQ-12, 2026-12-09) |
 | `Loans Tab.jpg` | Bảng nhiều cột, cột cuối có nút viền "Repay"; chữ đỏ để nhấn mạnh | `/loans` (nút "Trả sách", phiếu quá hạn chữ đỏ); `/books`, `/members` (nút Sửa / Xoá dạng viền) |
 | `Setting page 1 Tab.jpg` | Form 2 cột trong thẻ trắng; nhãn phía trên, ô nhập bo tròn viền nhạt; nút chính xanh đặc ở góc phải dưới | Mọi dialog: Thêm/Sửa sách, Thêm/Sửa thành viên, Lập phiếu, Trả sách |
 
@@ -320,12 +321,12 @@ Giao diện theo bộ ảnh mẫu trong `specs/ui-templates/` (một UI kit ngâ
 │   Phiếu mượn  │  ╭────────────────────────────────────────╮  │
 │               │  │ bảng                                   │  │
 │               │  ╰────────────────────────────────────────╯  │
-│               │                     ‹ Trước  1  2  3  Sau ›  │
 └───────────────┴──────────────────────────────────────────────┘
 ```
 
-- **Phân trang**: làm ở frontend, 10 dòng/trang; quay về trang 1 khi đổi tìm kiếm, bộ lọc hoặc tab. API không đổi.
+- **Không phân trang** (updated 2026-12-09): bảng hiện toàn bộ kết quả trả về từ API; vùng nội dung cuộn dọc khi dài. Đề không yêu cầu phân trang (product.md §7, OQ-12).
 - **Lỗi**: `ErrorBanner` là thẻ nền đỏ nhạt ở đầu vùng nội dung (hoặc đầu dialog), hiện `[MÃ_LỖI] thông báo`. Lỗi gắn với một trường thì hiện thêm chữ đỏ dưới ô nhập đó.
+- **Sắp xếp bảng sách** (FR-034): tiêu đề cột "Năm XB" là nút; mỗi lần bấm đổi vòng `theo mã` → `năm tăng dần` (▲) → `năm giảm dần` (▼) → `theo mã`, gửi `sort` tương ứng lên `GET /api/books`. Biểu tượng ▲/▼ cạnh tiêu đề cho biết chiều đang chọn. Tìm kiếm và thể loại giữ nguyên khi đổi sắp xếp.
 - **Nhãn trạng thái phiếu** (`StatusBadge`): Đang mượn — chữ xanh chính; Quá hạn — chữ đỏ trên nền đỏ nhạt, cả dòng tô nền đỏ nhạt (FR-029); Đã trả — chữ xanh lá.
 - **Kích thước màn hình**: thiết kế cho máy tính ≥ 1024px như mẫu. Dưới 768px, sidebar chuyển thành thanh menu ngang trên đầu.
 
@@ -352,12 +353,12 @@ Giao diện theo bộ ảnh mẫu trong `specs/ui-templates/` (một UI kit ngâ
 | Interface | Input | Output | Errors | Story |
 |-----------|-------|--------|--------|-------|
 | Route `/` | — | chuyển tới `/books` | — | — |
-| Screen `/books` — mẫu bảng `Loans Tab.jpg` | ô tìm trên header (tên/tác giả); chọn thể loại ở thanh công cụ | bảng: mã, tên, tác giả, thể loại, số lượng, số còn lại; nút viền Sửa / Xoá mỗi dòng; nút "+ Thêm sách"; phân trang | loading: "Đang tải…"; rỗng: "Không có sách nào"; lỗi: ErrorBanner | US1 |
-| Dialog Thêm/Sửa sách — mẫu form `Setting page 1 Tab.jpg` | form 2 cột: mã (điền sẵn từ `next-code`, khoá khi sửa), tên, tác giả, thể loại, số lượng | đóng dialog, bảng làm mới | lỗi dưới ô nhập hoặc ErrorBanner trong dialog | US1 |
+| Screen `/books` — mẫu bảng `Loans Tab.jpg` | ô tìm trên header (tên/tác giả); chọn thể loại ở thanh công cụ; bấm tiêu đề cột "Năm XB" để sắp theo năm | bảng: mã, tên, tác giả, thể loại, năm XB (`—` nếu không có), số lượng, số còn lại; nút viền Sửa / Xoá mỗi dòng; nút "+ Thêm sách"; không phân trang | loading: "Đang tải…"; rỗng: "Không có sách nào"; lỗi: ErrorBanner | US1 |
+| Dialog Thêm/Sửa sách — mẫu form `Setting page 1 Tab.jpg` | form 2 cột: mã (điền sẵn từ `next-code`, khoá khi sửa), tên, tác giả, thể loại, năm xuất bản (không bắt buộc), số lượng | đóng dialog, bảng làm mới | lỗi dưới ô nhập hoặc ErrorBanner trong dialog | US1 |
 | Dialog Xác nhận xoá | — | xoá, bảng làm mới | ErrorBanner (vd. `BOOK_HAS_ACTIVE_LOANS`) | US1, US2 |
-| Screen `/members` — mẫu bảng `Loans Tab.jpg` | ô tìm trên header (họ tên/email) | bảng: mã, họ tên, email, ngày đăng ký, số sách chưa trả; nút viền Sửa / Xoá; nút "+ Thêm thành viên"; phân trang | loading / rỗng "Không có thành viên nào" / lỗi | US2 |
+| Screen `/members` — mẫu bảng `Loans Tab.jpg` | ô tìm trên header (họ tên/email) | bảng: mã, họ tên, email, ngày đăng ký, số sách chưa trả; nút viền Sửa / Xoá; nút "+ Thêm thành viên"; không phân trang | loading / rỗng "Không có thành viên nào" / lỗi | US2 |
 | Dialog Thêm/Sửa thành viên — mẫu form `Setting page 1 Tab.jpg` | form 2 cột: mã (điền sẵn, khoá khi sửa), họ tên, email | đóng dialog, bảng làm mới | lỗi dưới ô nhập hoặc ErrorBanner trong dialog | US2 |
-| Screen `/loans` — mẫu `Transaction for Tab.jpg` | hàng tab: Tất cả / Đang mượn / Quá hạn / Đã trả | bảng: mã phiếu, thành viên, sách, ngày mượn, hạn trả, ngày trả, trạng thái (`StatusBadge`); dòng Quá hạn tô nổi bật; nút viền "Trả sách" trên phiếu chưa trả; nút "+ Lập phiếu"; phân trang | loading / rỗng "Không có phiếu mượn nào" / lỗi | US3, US4 |
+| Screen `/loans` — mẫu `Transaction for Tab.jpg` | hàng tab: Tất cả / Đang mượn / Quá hạn / Đã trả | bảng: mã phiếu, thành viên, sách, ngày mượn, hạn trả, ngày trả, trạng thái (`StatusBadge`); dòng Quá hạn tô nổi bật; nút viền "Trả sách" trên phiếu chưa trả; nút "+ Lập phiếu"; không phân trang | loading / rỗng "Không có phiếu mượn nào" / lỗi | US3, US4 |
 | Dialog Lập phiếu — mẫu form `Setting page 1 Tab.jpg` | chọn thành viên (chưa xoá), chọn sách (chưa xoá, hiện số còn lại), ngày mượn (điền sẵn hôm nay) | đóng dialog, bảng phiếu làm mới | ErrorBanner trong dialog (vd. `LOAN_LIMIT_REACHED`) | US3 |
 | Dialog Trả sách | ngày trả (điền sẵn hôm nay) | đóng dialog, phiếu chuyển Đã trả | ErrorBanner trong dialog (vd. `RETURN_DATE_BEFORE_LOAN_DATE`) | US3 |
 
@@ -375,6 +376,7 @@ Nguồn duy nhất trong code: `Errors/ErrorCodes.cs` (mã) và `Errors/ErrorMes
 | `BOOK_NOT_FOUND` | 404 | Không tìm thấy sách. | US1, US3 |
 | `BOOK_CODE_INVALID` | 400 | Mã sách phải gồm chữ B và 4 chữ số, ví dụ B0001. | FR-004 |
 | `BOOK_CODE_DUPLICATE` | 409 | Mã sách {code} đã được sử dụng. | FR-004 |
+| `BOOK_PUBLISHED_YEAR_INVALID` | 400 | Năm xuất bản phải là số nguyên từ 1900 đến {n}. (`{n}` = năm hiện tại; `field = publishedYear`) | FR-033 |
 | `BOOK_QUANTITY_INVALID` | 400 | Số lượng phải là số nguyên từ 1 đến 9999. | FR-005 |
 | `BOOK_QUANTITY_BELOW_ON_LOAN` | 409 | Số lượng không được nhỏ hơn số cuốn đang cho mượn ({n}). | FR-007 |
 | `BOOK_HAS_ACTIVE_LOANS` | 409 | Không thể xoá sách vì còn phiếu mượn chưa trả. | BR-04, FR-008 |
@@ -471,7 +473,7 @@ Nguồn duy nhất trong code: `Errors/ErrorCodes.cs` (mã) và `Errors/ErrorMes
 
 ## 8. Testing Strategy
 
-- **Unit (backend, trọng tâm)**: xUnit test trực tiếp `BookService`, `MemberService`, `LoanService`, `LoanStatus`, `CodeGenerator` trên PostgreSQL thật do Testcontainers bật (một container cho cả lần chạy, mỗi test một database riêng tạo bằng `EnsureCreated`) với `FakeTimeProvider`. Service được dựng với repository thật (không mock), nên test phủ luôn truy vấn trong `Repositories/`. Tên test bắt đầu bằng mã luật hoặc yêu cầu: `BR01_rejects_fourth_loan`, `BR03_rejects_when_member_has_overdue`, `FR007_rejects_quantity_below_active_loans`. Mỗi BR-01..04 và mỗi FR-001..032 thuộc backend có ít nhất 1 test.
+- **Unit (backend, trọng tâm)**: xUnit test trực tiếp `BookService`, `MemberService`, `LoanService`, `LoanStatus`, `CodeGenerator` trên PostgreSQL thật do Testcontainers bật (một container cho cả lần chạy, mỗi test một database riêng tạo bằng `EnsureCreated`) với `FakeTimeProvider`. Service được dựng với repository thật (không mock), nên test phủ luôn truy vấn trong `Repositories/`. Tên test bắt đầu bằng mã luật hoặc yêu cầu: `BR01_rejects_fourth_loan`, `BR03_rejects_when_member_has_overdue`, `FR007_rejects_quantity_below_active_loans`. Mỗi BR-01..04 và mỗi FR-001..034 thuộc backend có ít nhất 1 test.
 - **Integration (backend)**: `WebApplicationFactory` gọi một vài API thật để kiểm tra mã HTTP, dạng `ApiResponse` (cả thành công lẫn lỗi) và xử lý JSON sai kiểu.
 - **Coverage**: `dotnet test` chạy coverlet.msbuild với ngưỡng **80% line** trên `Library.Api`; dưới ngưỡng thì lệnh thất bại. ReportGenerator xuất HTML vào `specs/ut/coverage/`.
 - **Frontend**: Vitest + RTL cho vài thành phần chính (ErrorBanner hiển thị mã lỗi; LoanListPage tô nổi bật phiếu Overdue). Không đặt ngưỡng coverage FE.
@@ -516,6 +518,7 @@ Expected:
 - `GET http://localhost:5080/api/health` trả `{"success":true,"data":{"status":"ok"},"error":null}`.
 - Mở `http://localhost:5173` thấy sidebar Sách / Thành viên / Phiếu mượn với dữ liệu seed, bố cục giống `specs/ui-templates/`; tab Quá hạn có ít nhất 1 phiếu tô đỏ.
 - `dotnet test` xanh, in bảng coverage ≥ 80%; `specs/ut/coverage/index.html` mở được.
+- **Sau khi đổi schema** (vd. thêm cột `Books.PublishedYear` ngày 2026-12-09): app dùng `EnsureCreated`, không tự thêm cột vào DB cũ → chạy `docker compose down -v` rồi `docker compose up -d --build` để tạo lại DB và seed lại. Test không bị ảnh hưởng (mỗi test một DB mới).
 
 ## 10. Principles Check
 
@@ -556,6 +559,10 @@ Expected:
 - 2026-12-01 **Backend chạy được bằng Docker Compose (dịch vụ `api`, bật mặc định cùng `db`)** — yêu cầu thay đổi của người điều phối; thay quyết định "chỉ đóng gói CSDL" ở §2. Thêm `library-management-be/Dockerfile` (sdk:8.0 → aspnet:8.0), `.dockerignore`, biến `API_PORT`, `TZ` trong `.env.example`. `TZ=Asia/Ho_Chi_Minh` để "hôm nay" (FR-032) trong container khớp giờ Việt Nam. Vẫn giữ cách `dotnet run` cho lúc sửa code (alternatives: đặt `api` trong profile riêng — người điều phối chọn bật mặc định; đóng gói cả frontend — không có yêu cầu).
 - 2026-12-02 **Frontend chạy được bằng Docker Compose (dịch vụ `web`, bật mặc định cùng `db`, `api`)** — yêu cầu thay đổi của người điều phối; thay quyết định "frontend chạy bằng Vite, không đóng gói" ở §2. Build tĩnh bằng `node:22-alpine`, phục vụ bằng `nginx:alpine`; nginx proxy `/api` tới `api:5080` nên giữ `VITE_API_BASE_URL=/api`, không sửa code FE. Cổng `${WEB_PORT:-8080}` để chạy song song được với `npm run dev`. Thêm `library-management-fe/Dockerfile`, `.dockerignore`, `nginx.conf`, biến `WEB_PORT` trong `.env.example` (alternatives: Vite dev server trong container — phải sửa `vite.config.ts`; cổng 5173 — trùng `npm run dev`; đặt `web` trong profile riêng — người điều phối chọn bật mặc định).
 - 2026-12-03 **Chat log chuyển từ `specs/logs/chat/` ra `_chat/` ở gốc repo** — yêu cầu nộp bài của người điều phối (chat log của mọi phiên, kể cả subagent, nằm trong `_chat/`). Chỉ đổi vị trí thư mục tài liệu, không đổi chức năng, luật, API hay DB. `export_chat.py` đọc thêm phiên "không flow" (`~/library-noflow`, vào `_chat/raw/noflow/`) và transcript subagent (`<phiên>/subagents/*.jsonl`). Đường dẫn cũ trong các dòng nhật ký và tệp export cũ là lịch sử, không sửa Cùng đợt thêm `scripts/test-coverage.sh` (một lệnh chạy test BE + FE và in tổng coverage, ghi `test-output.txt`) theo yêu cầu nộp bài; các lệnh riêng lẻ trong README vẫn giữ nguyên. (alternatives: giữ `specs/logs/chat/` và thêm liên kết — không đáp ứng yêu cầu `_chat/`).
+- 2026-12-09 **Năm xuất bản của sách: cột `Books.PublishedYear int NULL`, kiểm tra ở `BookService` với `TimeProvider`** — yêu cầu thay đổi của người ra đề (FR-033, OQ-09, OQ-11). Cận trên là năm của `today` nên không đặt CHECK trong DB; `BookService` thêm phụ thuộc `TimeProvider`. Thêm mã lỗi `BOOK_PUBLISHED_YEAR_INVALID` (bảng §5.3 thành 26 mã). Để lỗi "chữ / số thập phân" cũng trả mã này kèm `field = publishedYear` (thay vì `INVALID_REQUEST` không có `field` của model binding), request nhận `publishedYear` là số **hoặc** chuỗi rồi service tự phân tích (chi tiết ở DD) (alternatives: `int?` trong request — nhập chữ sẽ thành `INVALID_REQUEST` không chỉ rõ trường, trái OQ-11; CHECK cố định `<= 2026` — sai khi sang năm mới).
+- 2026-12-09 **Sắp xếp sách ở backend bằng tham số `sort` (`year_asc` | `year_desc`)** — người điều phối chọn; luật "không có năm xếp cuối, cùng năm theo mã" nằm trong repository và được test bằng xUnit (FR-034). `sort` lạ → `INVALID_REQUEST`, giống `status` của `GET /api/loans` (alternatives: sắp ở frontend — luật không được đo trong coverage BE).
+- 2026-12-09 **Đổi schema bằng cách tạo lại DB (`docker compose down -v`), vẫn giữ `EnsureCreated`** — người điều phối chọn; dữ liệu là seed hư cấu nên tạo lại không mất gì; ghi ở §9 (alternatives: chuyển sang EF Migrations — đổi quyết định ở trên, phạm vi rộng hơn yêu cầu). Seed có cả sách có năm và không có năm (OQ-15).
+- 2026-12-09 **Bỏ phân trang ở cả 3 màn hình; xoá `components/Pagination.tsx`** — người ra đề trả lời OQ-12: đề không yêu cầu phân trang, đã có thì bỏ. Thay quyết định "Thêm phân trang phía frontend 10 dòng/trang" ngày 2026-12-01 ở trên; bảng hiện toàn bộ kết quả (§5.2). Ảnh hưởng DD `book.md`, `member.md`, `loan.md` (alternatives: giữ phân trang — trái trả lời của người ra đề).
 
 ## 12. Risks & Open Questions
 

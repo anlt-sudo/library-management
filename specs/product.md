@@ -1,6 +1,6 @@
 # Thư viện Sách Mini — Product Spec
 
-**Status**: Draft | **Created**: 2026-12-01 | **Updated**: 2026-12-01
+**Status**: Draft | **Created**: 2026-12-01 | **Updated**: 2026-12-09 (yêu cầu thay đổi: năm xuất bản của sách; bỏ phân trang)
 **Input**: "docs/Bài_tập_sử_dụng_AI.md — mục 1. Yêu cầu nghiệp vụ: ứng dụng web quản lý mượn trả sách cho một thư viện nhỏ; người dùng duy nhất là thủ thư."
 
 > Tệp này đóng vai trò **RD (Requirement Definition)**: chức năng, luật nghiệp vụ, tiêu chí chấp nhận và danh sách câu hỏi còn mơ hồ (§9).
@@ -19,13 +19,13 @@ Thủ thư của một thư viện nhỏ đang theo dõi sách, thành viên và
 
 ### US1 — Quản lý sách (P1 · MVP)
 
-Thủ thư xem danh sách sách cùng số cuốn còn lại, tìm theo tên hoặc tác giả, lọc theo thể loại, và thêm, sửa, xoá sách.
+Thủ thư xem danh sách sách cùng số cuốn còn lại và năm xuất bản, tìm theo tên hoặc tác giả, lọc theo thể loại, sắp xếp theo năm xuất bản, và thêm, sửa, xoá sách.
 
 **Why P1**: chưa có sách thì không có gì để cho mượn; đây là entity đầu tiên trong thứ tự làm.
 **Independent test**: chỉ với màn hình Sách, thủ thư thêm một sách, tìm thấy nó, sửa số lượng rồi xoá nó.
 
 **Acceptance**:
-1. **Given** có sách trong hệ thống, **When** thủ thư mở danh sách sách, **Then** mỗi dòng hiển thị mã, tên, tác giả, thể loại, số lượng và số còn lại.
+1. **Given** có sách trong hệ thống, **When** thủ thư mở danh sách sách, **Then** mỗi dòng hiển thị mã, tên, tác giả, thể loại, năm xuất bản (để trống nếu không có), số lượng và số còn lại; danh sách sắp theo mã sách tăng dần và hiện toàn bộ kết quả, không chia trang. (updated 2026-12-09)
 2. **Given** có sách "Dế Mèn phiêu lưu ký" của Tô Hoài, **When** thủ thư tìm "dế mèn" hoặc "tô hoài", **Then** sách đó xuất hiện trong kết quả.
 3. **Given** có sách thuộc nhiều thể loại, **When** thủ thư lọc theo một thể loại, **Then** chỉ hiện sách thuộc thể loại đó.
 4. **Given** sách cuối cùng có mã `B0007`, **When** thủ thư mở form thêm sách, **Then** ô mã được điền sẵn `B0008` và thủ thư sửa được trước khi lưu.
@@ -35,6 +35,10 @@ Thủ thư xem danh sách sách cùng số cuốn còn lại, tìm theo tên ho�
 8. **Given** sách có 5 cuốn và 3 cuốn đang được mượn, **When** thủ thư sửa số lượng thành 2, **Then** hệ thống từ chối và hiện mã lỗi kèm thông báo tiếng Việt.
 9. **Given** sách còn phiếu chưa trả, **When** thủ thư xoá sách, **Then** hệ thống từ chối theo BR-04 và hiện mã lỗi kèm thông báo tiếng Việt.
 10. **Given** sách không còn phiếu chưa trả, **When** thủ thư xoá sách, **Then** sách biến mất khỏi danh sách và khỏi lựa chọn khi lập phiếu, còn các phiếu đã trả của sách vẫn hiển thị đủ tên sách.
+11. **Given** form thêm hoặc sửa sách, **When** thủ thư nhập năm xuất bản từ 1900 đến năm hiện tại hoặc để trống, **Then** sách được lưu với năm đó (hoặc không có năm); khi sửa, thủ thư xoá được năm đã nhập. (added 2026-12-09)
+12. **Given** năm hiện tại là 2026, **When** thủ thư nhập năm xuất bản là 1899, 2027, chữ "abc" hoặc số thập phân 2001.5 rồi lưu, **Then** hệ thống từ chối, hiện mã lỗi kèm thông báo tiếng Việt và chỉ rõ lỗi ở ô năm xuất bản. (added 2026-12-09)
+13. **Given** có sách năm 1952, sách năm 1988 và sách không có năm, **When** thủ thư chọn sắp theo năm tăng dần, **Then** thứ tự là 1952 → 1988 → sách không có năm; chọn giảm dần thì 1988 → 1952 → sách không có năm. Sách cùng năm, hoặc cùng không có năm, xếp theo mã tăng dần. (added 2026-12-09)
+14. **Given** thủ thư đang tìm kiếm hoặc lọc theo thể loại, **When** thủ thư sắp theo năm, **Then** toàn bộ kết quả tìm/lọc được sắp xếp, tìm kiếm và bộ lọc vẫn giữ nguyên. (added 2026-12-09)
 
 ### US2 — Quản lý thành viên (P1 · MVP)
 
@@ -97,7 +101,7 @@ Thủ thư xem tất cả phiếu mượn, lọc theo trạng thái Đang mượ
 ## 4. Functional Requirements
 
 **Sách**
-- **FR-001** (US1): Danh sách sách MUST hiển thị mã, tên, tác giả, thể loại, số lượng và số còn lại. Số còn lại = số lượng − số phiếu chưa trả của sách.
+- **FR-001** (US1): Danh sách sách MUST hiển thị mã, tên, tác giả, thể loại, năm xuất bản (nếu có), số lượng và số còn lại. Số còn lại = số lượng − số phiếu chưa trả của sách. Mặc định sắp theo mã sách tăng dần. (updated 2026-12-09)
 - **FR-002** (US1): Thủ thư MUST tìm được sách theo tên hoặc tác giả, khớp một phần, không phân biệt hoa thường.
 - **FR-003** (US1): Thủ thư MUST lọc được sách theo thể loại; bộ lọc kết hợp được với tìm kiếm.
 - **FR-004** (US1): Khi thêm sách, ô mã MUST được điền sẵn mã kế tiếp; thủ thư sửa được trước khi lưu. Mã MUST có dạng `B` + 4 chữ số và chưa từng được dùng, kể cả bởi sách đã xoá.
@@ -106,6 +110,8 @@ Thủ thư xem tất cả phiếu mượn, lọc theo trạng thái Đang mượ
 - **FR-007** (US1): Hệ thống MUST từ chối sửa số lượng xuống thấp hơn số phiếu chưa trả của sách.
 - **FR-008** (US1, BR-04): Hệ thống MUST từ chối xoá sách còn phiếu chưa trả.
 - **FR-009** (US1): Xoá sách MUST ẩn sách khỏi danh sách và khỏi lựa chọn khi lập phiếu, đồng thời giữ nguyên thông tin sách trên các phiếu cũ.
+- **FR-033** (US1, added 2026-12-09): Sách MUST có năm xuất bản **không bắt buộc**. Thủ thư nhập được năm khi thêm và khi sửa sách, và xoá được năm khi sửa. Nếu có, năm MUST là số nguyên từ 1900 đến năm hiện tại (năm của "hôm nay" theo FR-032; năm hiện tại hợp lệ). Nhập sai (ngoài khoảng, chữ, số thập phân) MUST bị từ chối bằng **một** mã lỗi chung, thông báo tiếng Việt và chỉ rõ trường năm xuất bản.
+- **FR-034** (US1, added 2026-12-09): Thủ thư MUST sắp được danh sách sách theo năm xuất bản tăng dần hoặc giảm dần. Ở cả hai chiều, sách không có năm xếp cuối; sách cùng năm (hoặc cùng không có năm) xếp theo mã tăng dần. Sắp xếp áp dụng trên toàn bộ kết quả và kết hợp được với tìm kiếm (FR-002) và lọc thể loại (FR-003).
 
 **Thành viên**
 - **FR-010** (US2): Danh sách thành viên MUST hiển thị mã, họ tên, email, ngày đăng ký và số sách chưa trả.
@@ -140,13 +146,13 @@ Thủ thư xem tất cả phiếu mượn, lọc theo trạng thái Đang mượ
 
 ## 5. Key Entities
 
-- **Sách**: một đầu sách của thư viện. Có mã (`B0001`), tên, tác giả, thể loại, số lượng. Số còn lại được suy ra từ số lượng và các phiếu chưa trả. Có thể ở trạng thái đã xoá (ẩn).
+- **Sách**: một đầu sách của thư viện. Có mã (`B0001`), tên, tác giả, thể loại, năm xuất bản (không bắt buộc, FR-033), số lượng. Số còn lại được suy ra từ số lượng và các phiếu chưa trả. Có thể ở trạng thái đã xoá (ẩn).
 - **Thành viên**: người được mượn sách. Có mã (`M0001`), họ tên, email, ngày đăng ký. Số sách chưa trả được suy ra từ các phiếu. Có thể ở trạng thái đã xoá (ẩn).
 - **Phiếu mượn**: ghi nhận một thành viên mượn một cuốn của một sách. Có mã phiếu, ngày mượn, hạn trả, ngày trả (khi đã trả). Trạng thái được suy ra theo FR-027. Một thành viên có nhiều phiếu; một sách có nhiều phiếu.
 
 ## 6. Success Criteria
 
-- **SC-001**: 100% thao tác vi phạm BR-01, BR-02, BR-03, BR-04 và các luật ở FR-004…FR-025 bị từ chối, kèm mã lỗi và thông báo tiếng Việt.
+- **SC-001**: 100% thao tác vi phạm BR-01, BR-02, BR-03, BR-04 và các luật ở FR-004…FR-025, FR-033 bị từ chối, kèm mã lỗi và thông báo tiếng Việt. (updated 2026-12-09)
 - **SC-002**: Sau mọi thao tác mượn, trả, sửa số lượng, số còn lại của sách và số sách chưa trả của thành viên luôn khớp với các phiếu (0 sai lệch khi kiểm tra trên dữ liệu mẫu).
 - **SC-003**: Thủ thư lập xong một phiếu mượn trong không quá 30 giây và không quá 4 thao tác, tính từ màn hình danh sách phiếu.
 - **SC-004**: Mở danh sách phiếu, thủ thư nhận ra mọi phiếu quá hạn mà không cần dùng bộ lọc.
@@ -156,7 +162,7 @@ Thủ thư xem tất cả phiếu mượn, lọc theo trạng thái Đang mượ
 
 **In (MVP)**: US1, US2, US3. US4 cũng bắt buộc theo đề bài, làm ngay sau MVP. Dữ liệu mẫu, thông báo lỗi tiếng Việt có mã lỗi.
 
-**Out (not now)**: đăng nhập, phân quyền, tiền phạt, gia hạn, đặt trước sách (đề bài cấm, không làm kể cả khi AI đề xuất). Ngoài ra không làm: sửa hoặc xoá phiếu mượn, quản lý nhiều chi nhánh, mã vạch, gửi thông báo hay email nhắc hạn, báo cáo thống kê, nhập/xuất dữ liệu, khôi phục sách hoặc thành viên đã xoá.
+**Out (not now)**: đăng nhập, phân quyền, tiền phạt, gia hạn, đặt trước sách (đề bài cấm, không làm kể cả khi AI đề xuất). Ngoài ra không làm: sửa hoặc xoá phiếu mượn, quản lý nhiều chi nhánh, mã vạch, gửi thông báo hay email nhắc hạn, báo cáo thống kê, nhập/xuất dữ liệu, khôi phục sách hoặc thành viên đã xoá, **phân trang** danh sách (đề không yêu cầu; người ra đề trả lời OQ-12 ngày 2026-12-09), tìm kiếm hoặc lọc theo năm xuất bản (OQ-13).
 
 ## 8. Assumptions
 
@@ -176,6 +182,19 @@ Thủ thư xem tất cả phiếu mượn, lọc theo trạng thái Đang mượ
 - 2026-12-01 Q: Sửa số lượng sách xuống thấp hơn số cuốn đang mượn? → A: Từ chối, báo lỗi có mã lỗi (A). → FR-007.
 - 2026-12-01 Q: Ngày mượn và ngày trả có chọn được không? → A: Thủ thư chọn được, không quá hôm nay (B). → FR-017, FR-018, FR-024.
 - 2026-12-01 Q: Một thành viên có được mượn 2 cuốn của cùng một sách khi cuốn trước chưa trả? → A: Có, chỉ bị giới hạn bởi BR-01 và số còn lại (B). → FR-023.
+
+**2026-12-09 — Yêu cầu thay đổi "Thêm năm xuất bản cho sách"** (`docs/Yêu_cầu_thay_đổi.md`; câu hỏi và trả lời đầy đủ: `docs/Câu_hỏi_làm_rõ_năm_xuất_bản.md`)
+
+- 2026-12-09 OQ-06 Q: Sắp theo năm chỉ tăng dần hay cả hai chiều? → A: Cả tăng dần và giảm dần; ở cả hai chiều sách không có năm xếp cuối. → FR-034.
+- 2026-12-09 OQ-07 Q: Thứ tự mặc định của danh sách sách? → A: Theo mã sách tăng dần. → FR-001.
+- 2026-12-09 OQ-08 Q: Sách cùng năm (hoặc cùng không có năm) xếp thế nào? → A: Theo mã sách tăng dần. → FR-034.
+- 2026-12-09 OQ-09 Q: "Năm hiện tại" lấy theo đâu, có hợp lệ không? → A: Năm của ngày hôm nay của hệ thống (giờ Việt Nam, FR-032); năm hiện tại hợp lệ. → FR-033.
+- 2026-12-09 OQ-10 Q: Khi sửa có xoá được năm đã nhập không? → A: Được. → FR-033.
+- 2026-12-09 OQ-11 Q: "Nhập sai" gồm những gì? → A: Ngoài khoảng 1900 – năm hiện tại, chữ, số thập phân; báo một lỗi chung, có mã lỗi và chỉ rõ trường sai. → FR-033.
+- 2026-12-09 OQ-12 Q: Sắp xếp có kết hợp tìm kiếm/lọc, sắp trên toàn bộ kết quả hay trang đang xem? → A: Kết hợp được, trên toàn bộ kết quả. Đề không yêu cầu phân trang → không thêm; phân trang đã có thì bỏ. → FR-001, FR-034, §7.
+- 2026-12-09 OQ-13 Q: Có tìm kiếm/lọc theo năm không? → A: Không. → §7.
+- 2026-12-09 OQ-14 Q: Năm có hiện ở chỗ khác (lập phiếu, danh sách phiếu) không? → A: Không, chỉ ở danh sách sách và form thêm/sửa sách. → FR-001, FR-033.
+- 2026-12-09 OQ-15 Q: Sách có sẵn (kể cả dữ liệu mẫu) có phải điền năm không? → A: Không bắt buộc; dữ liệu mẫu có cả sách có năm và không có năm. → FR-033, FR-031.
 
 ### Câu hỏi còn mở (chờ người ra đề trả lời)
 

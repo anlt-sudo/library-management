@@ -1,7 +1,7 @@
 # DD — Thành viên (Member)
 
 **Status**: Approved
-**Created**: 2026-12-02 | **Based on**: specs/product.md (US2, FR-010..FR-016, BR-04, OQ-03, OQ-04, OQ-05), specs/architecture.md (§3.1, §4 Member, §5.1, §5.2, §5.3, §7 Seed), specs/dd/book.md (mẫu đã duyệt)
+**Created**: 2026-12-02 | **Updated**: 2026-12-09 (§5 bỏ phân trang theo OQ-12, architecture §11) | **Based on**: specs/product.md (US2, FR-010..FR-016, BR-04, OQ-03, OQ-04, OQ-05), specs/architecture.md (§3.1, §4 Member, §5.1, §5.2, §5.3, §7 Seed), specs/dd/book.md (mẫu đã duyệt)
 **Tasks**: T070–T081 (specs/tasks.md, Phase 4)
 
 > DD chỉ chốt những gì BD để ngỏ: luồng từng API, cách validate từng trường, **thứ tự kiểm tra luật**, tệp và test sẽ tạo. Luật của trường lấy từ architecture §4 (`Member.*`), mã lỗi và thông báo lấy từ §5.3; không đặt thêm mã lỗi mới. Cách làm giống DD Sách ở mọi chỗ không ghi khác.
@@ -137,7 +137,7 @@ Ghi chú (giống Review Sách #4): hai yêu cầu cùng email đến cùng lúc
 | Tệp | Nội dung |
 |-----|----------|
 | `membersApi.ts` | `baseApi.injectEndpoints`: `getMembers({ search })` (GET, `providesTags: ['Members']`), `getNextMemberCode` (`keepUnusedDataFor: 0`), `createMember`, `updateMember({ code, ...body })`, `deleteMember(code)` (đều `invalidatesTags: ['Members']`) |
-| `MemberListPage.tsx` | Tiêu đề "Thành viên". Ô tìm trên `Header` (`?q=`, `SEARCH_PARAM`) → `useDebounce` 300 ms → `search`. Thanh công cụ: nút "+ Thêm thành viên". Bảng: Mã, Họ tên, Email, Ngày đăng ký (hiển thị đúng chuỗi `yyyy-MM-dd` API trả), Số sách chưa trả, cột nút viền Sửa / Xoá. `Pagination` 10 dòng/trang, về trang 1 khi đổi `search`. Loading: `MESSAGES.loading`; rỗng: `EmptyState` `MESSAGES.emptyMembers`; lỗi tải: `ErrorBanner`. Xoá qua `ConfirmDialog` "Xoá thành viên {họ tên}?"; lỗi (vd. `MEMBER_HAS_ACTIVE_LOANS`) hiện bằng `ErrorBanner` trong dialog xác nhận |
+| `MemberListPage.tsx` | Tiêu đề "Thành viên". Ô tìm trên `Header` (`?q=`, `SEARCH_PARAM`) → `useDebounce` 300 ms → `search`. Thanh công cụ: nút "+ Thêm thành viên". Bảng: Mã, Họ tên, Email, Ngày đăng ký (hiển thị đúng chuỗi `yyyy-MM-dd` API trả), Số sách chưa trả, cột nút viền Sửa / Xoá. Hiện toàn bộ kết quả, **không phân trang** (updated 2026-12-09, OQ-12). Loading: `MESSAGES.loading`; rỗng: `EmptyState` `MESSAGES.emptyMembers`; lỗi tải: `ErrorBanner`. Xoá qua `ConfirmDialog` "Xoá thành viên {họ tên}?"; lỗi (vd. `MEMBER_HAS_ACTIVE_LOANS`) hiện bằng `ErrorBanner` trong dialog xác nhận |
 | `MemberForm.tsx` | `Modal` form 2 cột: Mã, Họ tên, Email (`type="email"` chỉ để hỗ trợ bàn phím; form đặt `noValidate` để backend là nơi báo `MEMBER_EMAIL_INVALID`). Chế độ thêm: mã điền sẵn từ `getNextMemberCode`, sửa được. Chế độ sửa: mã `disabled`, không gửi `code`. Ngày đăng ký không có trên form. Lỗi có `field` → dưới ô đó qua `FormField`; lỗi không có `field` → `ErrorBanner` đầu dialog. Lưu thành công → đóng dialog |
 
 Tệp dùng chung (chỉ thêm, không đổi hành vi đã có):
