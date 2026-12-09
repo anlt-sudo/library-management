@@ -69,3 +69,93 @@ Không có lỗi Blocker hay Major.
 - #4: chỉ là ghi chú.
 
 Lưu ý môi trường cho QA và README: `dotnet test` cần Docker đang chạy. `npm test` cần Node ≥ 20 (máy đang mặc định Node 16, Vitest không khởi động được).
+
+---
+
+# Vòng 2 — CR năm xuất bản và bỏ phân trang
+
+**Vòng**: 2 | **Ngày**: 2026-12-09 | **Kết luận**: APPROVE
+
+## Phạm vi
+
+- Phiên Reviewer riêng, mở bằng `.claude/settings.reviewer.json`. Kiểm tra phiên: Write `library-management-be/.probe` → `File is in a directory that is denied by your permission settings.` (không tạo được tệp) → cấu hình đúng.
+- `git status`: chỉ có `docs/Kịch_bản_và_câu_hỏi_video.md` chưa theo dõi (không thuộc code). Đối chiếu commit code `fc5f9ef` với cha của nó. Commit tài liệu `3e005df` (RD/BD/DD) và `d730772` (tasks) có trước commit code, đúng Principle 1. Xem thêm `60759b8` (chỉ sửa `.claude/agents/dev.md`, `AGENTS.md`).
+- Căn cứ:
+  - `specs/principles.md`
+  - `specs/dd/book.md` (Approved 2026-12-09), mục §1.1, §1.2, §1.3, §2, §3.1, §3.5, §3.6, §4, §5, §6, §7
+  - `specs/architecture.md` §4 `Book.PublishedYear`, §5.1, §5.2, §5.3, §8, §11 (ngày 2026-12-09)
+  - Nhật ký cổng duyệt tài liệu ngày 2026-12-09 (`journal.md`, dòng ghi `3e005df`)
+- Tệp đã đọc (diff đầy đủ):
+  - BE: `Controllers/BooksController.cs`, `Data/SeedData.cs`, `Domain/Book.cs`, `Domain/BookSort.cs`, `Dtos/BookDtos.cs`, `Errors/ErrorCodes.cs`, `Errors/ErrorMessages.cs`, `Errors/ErrorHandlingMiddleware.cs`, `Repositories/BookRepository.cs`, `Repositories/Interfaces/IBookRepository.cs`, `Services/BookService.cs`, `Services/Interfaces/IBookService.cs`; `Program.cs` (đã đăng ký `TimeProvider.System`, dòng 23); `Errors/BusinessException.cs`
+  - Test BE: `Books/BookServiceTests.cs` (FR033_*, FR034_*, phần hỗ trợ), `Api/ApiTests.cs`
+  - FE: `api/types.ts`, `constants/messages.ts`, `features/books/BookForm.tsx`, `BookListPage.tsx`, `booksApi.ts`, `BookListPage.test.tsx`, `features/loans/LoanListPage.tsx`, `LoanForm.test.tsx`, `features/members/MemberListPage.tsx`, `styles.css`; đã xoá `components/Pagination.tsx` và `Pagination.test.tsx`
+
+## Lệnh đã chạy
+
+| Lệnh | Kết quả |
+|------|---------|
+| `docker info` | Docker đang chạy |
+| `dotnet test /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:Threshold=80 /p:ThresholdType=line /p:CoverletOutput=<scratchpad>/coverage/` (cd `library-management-be`, .NET 8.0.428) | `Passed! - Failed: 0, Passed: 183, Skipped: 0, Total: 183`; `Library.Api` Line **97.73%**, Branch 89.49%, Method 100% (≥ 80%). Báo cáo coverage xuất ra thư mục tạm, không ghi vào repo |
+| `npm test` (Node 22.22.1, cd `library-management-fe`) | `Test Files 7 passed (7)`, `Tests 16 passed (16)` |
+| `npx tsc -b --noEmit` | Không lỗi |
+| `npx oxlint` | exit 0 |
+| `grep -rnE "DateTime\.(Now\|Today\|UtcNow)" library-management-be/src/` | Không có kết quả |
+| `grep -rln "Pagination\|PAGE_SIZE\|pagination" library-management-fe/src/` | Chỉ có `BookListPage.test.tsx` (test "không có nút trang"). Không còn code phân trang |
+
+Số liệu tôi tự chạy khớp với số Dev ghi trong commit và nhật ký (183/183, 97.73%, 16/16).
+
+## Lỗi
+
+| # | Mức | Tệp:dòng | Mô tả | Gợi ý sửa (bằng lời) |
+|---|-----|----------|-------|----------------------|
+| 1 | Minor | `tests/Library.Tests/Books/BookServiceTests.cs:735` (`AssertYearError`) | Hàm nhận tham số `currentYear` nhưng không dùng tới. Hàm chỉ kiểm mã lỗi và `field`, không kiểm thông báo. DD §7 yêu cầu `FR033_rejects_year_out_of_range` kiểm "thông báo chứa 2026". Hiện không có test tự động nào kiểm `{n}` trong `BOOK_PUBLISHED_YEAR_INVALID` được thay bằng năm hiện tại. Nếu sau này đưa sai đối số (vd. quên `Args`, hoặc lấy năm cứng) thì test vẫn xanh. Code hiện tại đúng: `Args("n", currentYear)` ở `BookService.cs`; nhật ký ghi chạy tay ra "…từ 1900 đến 2026." | Trong `AssertYearError`, kiểm thêm `error.Message` chứa `currentYear.ToString()` (hoặc bằng nguyên văn thông báo §5.3 với năm đó). Thêm một lần kiểm như vậy trong `FR033_upper_bound_follows_today` với năm 2027 (ví dụ 2028 bị từ chối, thông báo chứa "2027"). Chỉ sửa test, không cần đổi tài liệu |
+| 2 | Minor | `specs/dd/book.md` §6; commit `fc5f9ef` | Có 2 tệp không nằm trong danh sách "Thay đổi 2026-12-09" của DD §6: `Errors/ErrorHandlingMiddleware.cs` (thêm `StatusByCode` 400) và `features/loans/LoanForm.test.tsx` (fixture `BookDto` thêm `publishedYear`). Cả hai đều bắt buộc phải sửa: thiếu tệp đầu thì API trả 500; thiếu tệp sau thì kiểu TS lỗi. Dev đã ghi cả hai vào nhật ký và đã sửa luật vai Dev (`60759b8`: thêm mã lỗi thì sửa đủ 4 chỗ). Theo Principle 4, tệp ngoài danh sách DD vẫn tính là sai phạm vi | Bổ sung 2 tệp này vào DD §6 qua `/change-request` (chỉ sửa tài liệu). Lần sau, khi đổi kiểu DTO dùng chung, DD liệt kê luôn các fixture test có dùng kiểu đó |
+| 3 | Minor (ghi chú) | `Services/BookService.cs` (`ParseSort`) | `sort=" "` (chỉ có khoảng trắng) trả `INVALID_REQUEST`, trong khi `search` và `category` được cắt khoảng trắng và coi rỗng là không lọc. DD §3.1 chỉ nói "`null`/rỗng → theo mã" nên code vẫn đúng chữ của DD. FE không bao giờ gửi giá trị này | Không bắt sửa. Nếu muốn nhất quán thì ghi rõ vào DD trước, rồi mới đổi code |
+
+Không có lỗi Blocker hay Major.
+
+## Kiểm tra theo checklist
+
+- [x] **API/DTO/mã lỗi khớp BD §5**
+  - `GET /api/books` nhận thêm `sort`: `year_asc`/`year_desc` phân biệt hoa thường, bỏ trống thì sắp theo mã, giá trị lạ trả `400 INVALID_REQUEST` (§5.1).
+  - `BookDto.publishedYear` là `int?`, trả JSON `null` khi không có năm. `CreateBookRequest` và `UpdateBookRequest` nhận `JsonElement?` đúng DD §1.1. Test API `Books_post_invalid_year_returns_400_with_field` xác nhận lỗi năm không bị biến thành `INVALID_REQUEST`.
+  - `BOOK_PUBLISHED_YEAR_INVALID`: thông báo trong `ErrorMessages.cs` khớp từng chữ §5.3, HTTP 400, `field = publishedYear`. Đã sửa đủ 4 chỗ: `ErrorCodes`, `ErrorMessages`, `StatusByCode`, và số mã trong test FR030 (26).
+  - Repository sắp đúng DD §1.2: `(PublishedYear IS NULL)` rồi năm, rồi `Code`. Sắp ngay trong truy vấn, sau khi đã tìm/lọc.
+- [x] **Thứ tự kiểm tra luật khớp DD**
+  - POST: `code` → `title` → `author` → `category` → `publishedYear` → `quantity` → trùng mã (§3.5).
+  - PUT: tồn tại → các trường (có năm) → `quantity < activeLoans` (§3.6).
+  - GET: kiểm `sort` trước khi truy vấn (§3.1).
+  - Test `FR033_reports_first_error_in_field_order` kiểm cả hai chiều: năm báo trước số lượng, thể loại báo trước năm.
+  - Phân tích năm khớp bảng §2:
+    - Không có / `null` / chuỗi rỗng / chỉ khoảng trắng → không có năm.
+    - Số → `TryGetInt32`. Chuỗi → cắt khoảng trắng, khớp `^[0-9]+$` rồi `int.TryParse`. Dùng `[0-9]` để chặn chữ số Unicode, nhất quán với regex mã sách.
+    - Kiểu JSON khác → sai. Sau đó kiểm `1900 ≤ năm ≤ năm hiện tại`.
+- [ ] **Không sửa ngoài phạm vi**: có 2 tệp ngoài DD §6, xem lỗi #2 (Minor) ở trên. Các tệp còn lại của `fc5f9ef` đều có trong DD §6, gồm `README.md`, `MemberListPage.tsx`, `LoanListPage.tsx` và các tệp `Pagination` bị xoá. `specs/tasks.md` và `journal.md` là tài liệu tiến độ. `LibraryDbContext.cs` không sửa; DD ghi "nếu cần", và cột `int?` không cần cấu hình thêm.
+- [x] **Không `DateTime.Now`/`Today` trong `Services/` và `Domain/`**
+  - `grep` toàn `src/` không có kết quả.
+  - Năm hiện tại lấy qua `TimeProvider` được inject: `DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime).Year`, cùng cách `MemberService` làm (DD §1.3).
+  - Test dựng `BookService` bằng `FakeClock.At(today)`. `FR033_upper_bound_follows_today` đổi đồng hồ sang 2027 và thấy cận trên thay đổi theo.
+- [x] **Mỗi BR/FR của entity có test, tên chứa mã**
+  - Đủ 13 test service theo DD §7: FR-033 có 8 test (dùng Theory nên thành nhiều test case), FR-034 có 5 test. Có 2 test API mới. FE có 4 test mới: cột Năm XB, đổi vòng sort, không phân trang, gõ chữ ở ô năm (`badInput` → `"invalid"`, lỗi hiện dưới ô).
+  - Assert đều kiểm thật: thứ tự mã sách sau khi sắp, giá trị đọc lại từ DB, mã lỗi và `field`, năm cũ giữ nguyên khi sửa với năm sai.
+  - Thiếu duy nhất phần kiểm thông báo có năm hiện tại, xem lỗi #1.
+- [x] **Không có tính năng ngoài phạm vi**: không tìm/lọc theo năm (RD §7), không thêm sắp theo cột khác, không còn phân trang.
+- [x] **Seed**: năm của B0001..B0010 khớp bảng DD §4. B0004 và B0009 để trống. Sách seed ở phần phiếu mượn để `null` nhờ giá trị mặc định của `NewBook`.
+- [x] **FE**
+  - Cột "Năm XB" hiện `—` khi `null`.
+  - Tiêu đề cột là `<button>`, bấm đổi vòng theo mã → ▲ → ▼ → theo mã. `aria-sort` đặt trên `<th>`. Khi đổi sort vẫn giữ `search` và `category`. `booksApi` bỏ tham số `sort` khi sắp theo mã.
+  - Form có ô năm `type="number"`, không đặt `min`/`max`. Khi `badInput` thì gửi `"invalid"`, ô trống gửi `null`, còn lại gửi `Number(value)`, đúng DD §5. Chế độ sửa điền sẵn năm, xoá trắng là xoá năm.
+  - FE không tự sinh thông báo lỗi năm.
+  - Ba màn hình đã bỏ `Pagination`, xoá luôn CSS `.pagination*` không còn dùng.
+
+## Kết luận
+
+**APPROVE**. Không có Blocker/Major.
+- Test tôi tự chạy đều xanh: BE 183/183, coverage line 97.73% (≥ 80%); FE 16/16. Typecheck và lint sạch.
+- Code khớp BD §5.1/§5.3 và DD book §1–§5 về API, DTO, mã lỗi, thông báo, thứ tự kiểm tra và cách sắp.
+- Tài liệu đã duyệt và commit trước code (`3e005df` → `fc5f9ef`).
+
+Đề nghị trước khi nghiệm thu:
+- #1: Dev bổ sung kiểm thông báo có năm hiện tại trong test (chỉ sửa test). Nên làm trước QA để ma trận UT phủ đủ DD §7.
+- #2: bổ sung 2 tệp vào DD §6 qua `/change-request` (chỉ sửa tài liệu).
+- #3: chỉ là ghi chú.
