@@ -7,7 +7,7 @@ namespace Library.Api.Repositories;
 
 public class BookRepository(LibraryDbContext context) : BaseRepository<Book>(context), IBookRepository
 {
-    public async Task<IReadOnlyList<(Book Book, int ActiveLoans)>> SearchAsync(string? search, string? category)
+    public async Task<IReadOnlyList<(Book Book, int ActiveLoans)>> SearchAsync(string? search, string? category, BookSort sort)
     {
         var query = Active;
 
@@ -25,8 +25,15 @@ public class BookRepository(LibraryDbContext context) : BaseRepository<Book>(con
             query = query.Where(b => b.Category == trimmed);
         }
 
-        var rows = await query
-            .OrderBy(b => b.Code)
+        // Sách không có năm luôn cuối ở cả hai chiều; cùng năm theo mã (FR-034).
+        var ordered = sort switch
+        {
+            BookSort.YearAsc => query.OrderBy(b => b.PublishedYear == null).ThenBy(b => b.PublishedYear).ThenBy(b => b.Code),
+            BookSort.YearDesc => query.OrderBy(b => b.PublishedYear == null).ThenByDescending(b => b.PublishedYear).ThenBy(b => b.Code),
+            _ => query.OrderBy(b => b.Code),
+        };
+
+        var rows = await ordered
             .Select(b => new
             {
                 Book = b,

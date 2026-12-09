@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { BookDto } from '../../api/types'
 import ErrorBanner from '../../components/ErrorBanner'
@@ -18,6 +18,7 @@ interface FormValues {
   title: string
   author: string
   category: string
+  publishedYear: string
   quantity: string
 }
 
@@ -27,10 +28,12 @@ export default function BookForm({ book, onClose }: BookFormProps) {
     title: book?.title ?? '',
     author: book?.author ?? '',
     category: book?.category ?? '',
+    publishedYear: book?.publishedYear == null ? '' : String(book.publishedYear),
     quantity: book ? String(book.quantity) : '',
   })
   // null = chưa sửa tay, hiện mã gợi ý từ next-code (FR-004).
   const [codeInput, setCodeInput] = useState<string | null>(null)
+  const yearInput = useRef<HTMLInputElement>(null)
 
   const nextCode = useGetNextBookCodeQuery(undefined, { skip: isEdit, refetchOnMountOrArgChange: true })
   const [createBook, createState] = useCreateBookMutation()
@@ -47,7 +50,11 @@ export default function BookForm({ book, onClose }: BookFormProps) {
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
     // Backend là nơi kiểm tra luật; ô trống gửi null để nhận VALIDATION_REQUIRED.
-    const input = { ...values, quantity: values.quantity === '' ? null : Number(values.quantity) }
+    const input = {
+      ...values,
+      publishedYear: toPublishedYear(values.publishedYear, yearInput.current?.validity.badInput ?? false),
+      quantity: values.quantity === '' ? null : Number(values.quantity),
+    }
     const result = book
       ? await updateBook({ code: book.code, ...input })
       : await createBook({ code, ...input })
@@ -80,6 +87,16 @@ export default function BookForm({ book, onClose }: BookFormProps) {
           <FormField label="Thể loại" htmlFor="book-category" error={fieldError('category')}>
             <input id="book-category" className="input" value={values.category} onChange={setValue('category')} />
           </FormField>
+          <FormField label={MESSAGES.publishedYear} htmlFor="book-published-year" error={fieldError('publishedYear')}>
+            <input
+              id="book-published-year"
+              ref={yearInput}
+              className="input"
+              type="number"
+              value={values.publishedYear}
+              onChange={setValue('publishedYear')}
+            />
+          </FormField>
           <FormField label="Số lượng" htmlFor="book-quantity" error={fieldError('quantity')}>
             <input
               id="book-quantity"
@@ -104,4 +121,11 @@ export default function BookForm({ book, onClose }: BookFormProps) {
       </form>
     </Modal>
   )
+}
+
+// Ô type="number" gõ chữ thì value rỗng nhưng badInput = true: gửi chuỗi không phải số để backend báo
+// BOOK_PUBLISHED_YEAR_INVALID, không lưu im lặng thành "không có năm" (dd/book.md §5).
+function toPublishedYear(value: string, badInput: boolean): number | string | null {
+  if (badInput) return 'invalid'
+  return value === '' ? null : Number(value)
 }

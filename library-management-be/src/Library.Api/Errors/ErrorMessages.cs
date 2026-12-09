@@ -14,6 +14,7 @@ public static class ErrorMessages
         [ErrorCodes.BookNotFound] = "Không tìm thấy sách.",
         [ErrorCodes.BookCodeInvalid] = "Mã sách phải gồm chữ B và 4 chữ số, ví dụ B0001.",
         [ErrorCodes.BookCodeDuplicate] = "Mã sách {code} đã được sử dụng.",
+        [ErrorCodes.BookPublishedYearInvalid] = "Năm xuất bản phải là số nguyên từ 1900 đến {n}.",
         [ErrorCodes.BookQuantityInvalid] = "Số lượng phải là số nguyên từ 1 đến 9999.",
         [ErrorCodes.BookQuantityBelowOnLoan] = "Số lượng không được nhỏ hơn số cuốn đang cho mượn ({n}).",
         [ErrorCodes.BookHasActiveLoans] = "Không thể xoá sách vì còn phiếu mượn chưa trả.",

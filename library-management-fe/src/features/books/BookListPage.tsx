@@ -4,36 +4,40 @@ import type { BookDto } from '../../api/types'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import EmptyState from '../../components/EmptyState'
 import ErrorBanner from '../../components/ErrorBanner'
-import Pagination, { PAGE_SIZE } from '../../components/Pagination'
 import { MESSAGES } from '../../constants/messages'
 import { SEARCH_PARAM } from '../../constants/routes'
 import { useApiError } from '../../hooks/useApiError'
 import { useDebounce } from '../../hooks/useDebounce'
 import BookForm from './BookForm'
 import { useDeleteBookMutation, useGetBookCategoriesQuery, useGetBooksQuery } from './booksApi'
+import type { BookSort } from './booksApi'
 
 type Dialog = { kind: 'create' } | { kind: 'edit'; book: BookDto } | { kind: 'delete'; book: BookDto } | null
+
+// Bấm tiêu đề "Năm XB": theo mã → năm tăng → năm giảm → theo mã (architecture §5.2).
+const NEXT_SORT: Record<BookSort | 'code', BookSort | undefined> = {
+  code: 'year_asc',
+  year_asc: 'year_desc',
+  year_desc: undefined,
+}
+const ARIA_SORT = { code: 'none', year_asc: 'ascending', year_desc: 'descending' } as const
+const SORT_ICON = { code: '', year_asc: ' ▲', year_desc: ' ▼' } as const
 
 export default function BookListPage() {
   const [searchParams] = useSearchParams()
   const search = useDebounce(searchParams.get(SEARCH_PARAM) ?? '')
   const [category, setCategory] = useState('')
-
-  // Trang gắn với bộ lọc hiện tại: đổi tìm kiếm hoặc thể loại là về trang 1 (§5.2).
-  const filterKey = `${search}|${category}`
-  const [pageState, setPageState] = useState({ filterKey, page: 1 })
-  const page = pageState.filterKey === filterKey ? pageState.page : 1
-
+  const [sort, setSort] = useState<BookSort | undefined>(undefined)
+  const sortKey = sort ?? 'code'
   const [dialog, setDialog] = useState<Dialog>(null)
 
-  const books = useGetBooksQuery({ search, category })
+  const books = useGetBooksQuery({ search, category, sort })
   const categories = useGetBookCategoriesQuery()
   const [deleteBook, deleteState] = useDeleteBookMutation()
   const loadError = useApiError(books.error)
   const deleteError = useApiError(deleteState.error)
 
   const rows = books.data ?? []
-  const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   const openDelete = (book: BookDto) => {
     deleteState.reset()
@@ -82,18 +86,25 @@ export default function BookListPage() {
                 <th>Tên sách</th>
                 <th>Tác giả</th>
                 <th>Thể loại</th>
+                <th className="table__number" aria-sort={ARIA_SORT[sortKey]}>
+                  <button type="button" className="table__sort" onClick={() => setSort(NEXT_SORT[sortKey])}>
+                    {MESSAGES.publishedYearColumn}
+                    {SORT_ICON[sortKey]}
+                  </button>
+                </th>
                 <th className="table__number">Số lượng</th>
                 <th className="table__number">Còn lại</th>
                 <th aria-label="Thao tác" />
               </tr>
             </thead>
             <tbody>
-              {pageRows.map((book) => (
+              {rows.map((book) => (
                 <tr key={book.code}>
                   <td>{book.code}</td>
                   <td>{book.title}</td>
                   <td>{book.author}</td>
                   <td>{book.category}</td>
+                  <td className="table__number">{book.publishedYear ?? MESSAGES.noValue}</td>
                   <td className="table__number">{book.quantity}</td>
                   <td className="table__number">{book.available}</td>
                   <td className="table__actions">
@@ -114,7 +125,6 @@ export default function BookListPage() {
           </table>
         )}
       </div>
-      <Pagination page={page} total={rows.length} onPageChange={(next) => setPageState({ filterKey, page: next })} />
 
       {dialog?.kind === 'create' && <BookForm onClose={() => setDialog(null)} />}
       {dialog?.kind === 'edit' && <BookForm book={dialog.book} onClose={() => setDialog(null)} />}

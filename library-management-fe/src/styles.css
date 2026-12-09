@@ -205,6 +205,16 @@ body {
   text-align: right;
 }
 
+/* Tiêu đề cột bấm để sắp xếp (FR-034): trông như chữ tiêu đề, không như nút. */
+.table__sort {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 /* Giữ ô là table-cell (không dùng flex) để đường kẻ và nền dòng quá hạn liền với các ô khác. */
 .table__actions {
   text-align: right;
@@ -337,35 +347,6 @@ body {
 .form-field__error {
   color: var(--color-danger);
   font-size: 13px;
-}
-
-.pagination {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.pagination__item {
-  min-width: 36px;
-  padding: 8px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  font: inherit;
-  cursor: pointer;
-}
-
-.pagination__item--active {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-surface);
-}
-
-.pagination__item:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 @media (max-width: 767px) {

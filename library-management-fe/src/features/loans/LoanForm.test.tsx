@@ -22,6 +22,7 @@ const BOOK: BookDto = {
   title: 'Vợ chồng A Phủ',
   author: 'Tô Hoài',
   category: 'Văn học Việt Nam',
+  publishedYear: 1952,
   quantity: 3,
   available: 3,
 }

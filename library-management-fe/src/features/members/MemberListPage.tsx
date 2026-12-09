@@ -4,7 +4,6 @@ import type { MemberDto } from '../../api/types'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import EmptyState from '../../components/EmptyState'
 import ErrorBanner from '../../components/ErrorBanner'
-import Pagination, { PAGE_SIZE } from '../../components/Pagination'
 import { MESSAGES } from '../../constants/messages'
 import { SEARCH_PARAM } from '../../constants/routes'
 import { useApiError } from '../../hooks/useApiError'
@@ -22,10 +21,6 @@ export default function MemberListPage() {
   const [searchParams] = useSearchParams()
   const search = useDebounce(searchParams.get(SEARCH_PARAM) ?? '')
 
-  // Trang gắn với từ khoá hiện tại: đổi tìm kiếm là về trang 1 (§5.2).
-  const [pageState, setPageState] = useState({ search, page: 1 })
-  const page = pageState.search === search ? pageState.page : 1
-
   const [dialog, setDialog] = useState<Dialog>(null)
 
   const members = useGetMembersQuery({ search })
@@ -34,7 +29,6 @@ export default function MemberListPage() {
   const deleteError = useApiError(deleteState.error)
 
   const rows = members.data ?? []
-  const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   const openDelete = (member: MemberDto) => {
     deleteState.reset()
@@ -75,7 +69,7 @@ export default function MemberListPage() {
               </tr>
             </thead>
             <tbody>
-              {pageRows.map((member) => (
+              {rows.map((member) => (
                 <tr key={member.code}>
                   <td>{member.code}</td>
                   <td>{member.fullName}</td>
@@ -104,7 +98,6 @@ export default function MemberListPage() {
           </table>
         )}
       </div>
-      <Pagination page={page} total={rows.length} onPageChange={(next) => setPageState({ search, page: next })} />
 
       {dialog?.kind === 'create' && <MemberForm onClose={() => setDialog(null)} />}
       {dialog?.kind === 'edit' && <MemberForm member={dialog.member} onClose={() => setDialog(null)} />}

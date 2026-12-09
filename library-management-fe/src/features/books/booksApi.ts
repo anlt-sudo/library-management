@@ -1,15 +1,21 @@
 import { baseApi } from '../../api/baseApi'
 import type { BookDto } from '../../api/types'
 
+// Bỏ trống = theo mã (FR-034, architecture §5.1).
+export type BookSort = 'year_asc' | 'year_desc'
+
 export interface BookQuery {
   search?: string
   category?: string
+  sort?: BookSort
 }
 
 export interface BookInput {
   title: string
   author: string
   category: string
+  // Chuỗi chỉ dùng khi ô năm không đọc được số, để backend trả BOOK_PUBLISHED_YEAR_INVALID (dd/book.md §5).
+  publishedYear: number | string | null
   quantity: number | null
 }
 
@@ -18,10 +24,11 @@ export interface CreateBookInput extends BookInput {
 }
 
 // Bỏ tham số rỗng để URL gọn và cache RTK Query không tách "" với undefined.
-function toParams({ search, category }: BookQuery): Record<string, string> {
+function toParams({ search, category, sort }: BookQuery): Record<string, string> {
   const params: Record<string, string> = {}
   if (search?.trim()) params.search = search.trim()
   if (category) params.category = category
+  if (sort) params.sort = sort
   return params
 }
 

@@ -17,6 +17,7 @@ export interface BookDto {
   title: string
   author: string
   category: string
+  publishedYear: number | null
   quantity: number
   available: number
 }

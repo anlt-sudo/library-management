@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Library.Api.Data;
 using Library.Api.Domain;
 using Library.Api.Dtos;
@@ -505,9 +506,255 @@ public class BookServiceTests(PostgresFixture postgres)
         Assert.Equal(ErrorCodes.BookNotFound, error.Code);
     }
 
+    // ---- Năm xuất bản (T134, FR-033). Today = 2026-12-01 → năm hiện tại 2026. ----
+
+    [Fact]
+    public async Task FR033_creates_book_with_published_year()
+    {
+        await using var db = await TestDb.CreateAsync(postgres);
+        await using (var context = db.CreateContext())
+        {
+            var service = Service(context);
+            var fromNumber = ValidCreate("B0001");
+            fromNumber.PublishedYear = Year(1988);
+            var fromText = ValidCreate("B0002");
+            fromText.PublishedYear = Year(" 1988 ");
+
+            Assert.Equal(1988, (await service.CreateAsync(fromNumber)).PublishedYear);
+            Assert.Equal(1988, (await service.CreateAsync(fromText)).PublishedYear);
+        }
+
+        await using var read = db.CreateContext();
+        Assert.Equal([1988, 1988], await read.Books.OrderBy(b => b.Code).Select(b => b.PublishedYear).ToListAsync());
+        Assert.Equal(1988, (await Service(read).GetByCodeAsync("B0001")).PublishedYear);
+    }
+
+    [Fact]
+    public async Task FR033_published_year_is_optional()
+    {
+        await using var db = await TestDb.CreateAsync(postgres);
+        await using var context = db.CreateContext();
+        var service = Service(context);
+        JsonElement?[] empties = [null, Year(null), Year(""), Year("  ")];
+
+        for (var i = 0; i < empties.Length; i++)
+        {
+            var request = ValidCreate($"B000{i + 1}");
+            request.PublishedYear = empties[i];
+            Assert.Null((await service.CreateAsync(request)).PublishedYear);
+        }
+
+        Assert.All(await context.Books.ToListAsync(), b => Assert.Null(b.PublishedYear));
+    }
+
+    [Fact]
+    public async Task FR033_accepts_boundary_years()
+    {
+        await using var db = await TestDb.CreateAsync(postgres);
+        await using var context = db.CreateContext();
+        var service = Service(context);
+        var first = ValidCreate("B0001");
+        first.PublishedYear = Year(1900);
+        var current = ValidCreate("B0002");
+        current.PublishedYear = Year(2026);
+
+        Assert.Equal(1900, (await service.CreateAsync(first)).PublishedYear);
+        Assert.Equal(2026, (await service.CreateAsync(current)).PublishedYear);
+    }
+
+    [Theory]
+    [InlineData(1899)]
+    [InlineData(2027)]
+    [InlineData(0)]
+    [InlineData(-5)]
+    public async Task FR033_rejects_year_out_of_range(int year)
+    {
+        await using var db = await TestDb.CreateAsync(postgres);
+        await using var context = db.CreateContext();
+        var request = ValidCreate("B0001");
+        request.PublishedYear = Year(year);
+
+        var error = await Assert.ThrowsAsync<BusinessException>(() => Service(context).CreateAsync(request));
+
+        AssertYearError(error, currentYear: 2026);
+        Assert.Empty(await context.Books.ToListAsync());
+    }
+
+    [Theory]
+    [InlineData("\"abc\"")]
+    [InlineData("\"2001.5\"")]
+    [InlineData("\"-5\"")]
+    [InlineData("2001.5")]
+    [InlineData("true")]
+    [InlineData("[1988]")]
+    public async Task FR033_rejects_non_integer_year(string json)
+    {
+        await using var db = await TestDb.CreateAsync(postgres);
+        await using var context = db.CreateContext();
+        var request = ValidCreate("B0001");
+        request.PublishedYear = JsonDocument.Parse(json).RootElement.Clone();
+
+        var error = await Assert.ThrowsAsync<BusinessException>(() => Service(context).CreateAsync(request));
+
+        AssertYearError(error, currentYear: 2026);
+    }
+
+    [Fact]
+    public async Task FR033_upper_bound_follows_today()
+    {
+        await using var db = await TestDb.CreateAsync(postgres);
+        await using var context = db.CreateContext();
+        var request = ValidCreate("B0001");
+        request.PublishedYear = Year(2027);
+
+        var created = await Service(context, new DateOnly(2027, 1, 1)).CreateAsync(request);
+
+        Assert.Equal(2027, created.PublishedYear);
+    }
+
+    [Fact]
+    public async Task FR033_update_sets_and_clears_year()
+    {
+        await using var db = await TestDb.CreateAsync(postgres);
+        await using (var context = db.CreateContext())
+        {
+            context.Books.Add(NewBook("B0001"));
+            await context.SaveChangesAsync();
+            var service = Service(context);
+
+            var withYear = ValidUpdate(quantity: 3);
+            withYear.PublishedYear = Year(1952);
+            Assert.Equal(1952, (await service.UpdateAsync("B0001", withYear)).PublishedYear);
+
+            var badYear = ValidUpdate(quantity: 3);
+            badYear.PublishedYear = Year("abc");
+            AssertYearError(
+                await Assert.ThrowsAsync<BusinessException>(() => service.UpdateAsync("B0001", badYear)), currentYear: 2026);
+        }
+
+        await using (var context = db.CreateContext())
+        {
+            Assert.Equal(1952, (await context.Books.SingleAsync()).PublishedYear);
+            var cleared = ValidUpdate(quantity: 3);
+            cleared.PublishedYear = Year(null);
+            Assert.Null((await Service(context).UpdateAsync("B0001", cleared)).PublishedYear);
+        }
+
+        await using var read = db.CreateContext();
+        Assert.Null((await read.Books.SingleAsync()).PublishedYear);
+    }
+
+    [Fact]
+    public async Task FR033_reports_first_error_in_field_order()
+    {
+        await using var db = await TestDb.CreateAsync(postgres);
+        await using var context = db.CreateContext();
+        var service = Service(context);
+
+        var badYearAndQuantity = ValidCreate("B0001");
+        badYearAndQuantity.PublishedYear = Year(1800);
+        badYearAndQuantity.Quantity = 0;
+        var yearFirst = await Assert.ThrowsAsync<BusinessException>(() => service.CreateAsync(badYearAndQuantity));
+        Assert.Equal("publishedYear", yearFirst.Field);
+
+        var badCategoryAndYear = ValidCreate("B0001");
+        badCategoryAndYear.Category = " ";
+        badCategoryAndYear.PublishedYear = Year("abc");
+        var categoryFirst = await Assert.ThrowsAsync<BusinessException>(() => service.CreateAsync(badCategoryAndYear));
+        Assert.Equal("category", categoryFirst.Field);
+    }
+
+    // ---- Sắp theo năm (T135, FR-034) ----
+
+    [Fact]
+    public async Task FR034_default_sort_is_code()
+    {
+        await using var db = await TestDb.CreateAsync(postgres);
+        await using var context = await SeedYearBooksAsync(db);
+
+        var books = await Service(context).SearchAsync(null, null);
+
+        Assert.Equal(["B0001", "B0002", "B0003", "B0004", "B0005"], books.Select(b => b.Code));
+        Assert.Equal([1988, 1952, null, 1952, null], books.Select(b => b.PublishedYear));
+    }
+
+    [Fact]
+    public async Task FR034_sorts_year_asc_nulls_last()
+    {
+        await using var db = await TestDb.CreateAsync(postgres);
+        await using var context = await SeedYearBooksAsync(db);
+
+        var books = await Service(context).SearchAsync(null, null, "year_asc");
+
+        Assert.Equal(["B0002", "B0004", "B0001", "B0003", "B0005"], books.Select(b => b.Code));
+    }
+
+    [Fact]
+    public async Task FR034_sorts_year_desc_nulls_last()
+    {
+        await using var db = await TestDb.CreateAsync(postgres);
+        await using var context = await SeedYearBooksAsync(db);
+
+        var books = await Service(context).SearchAsync(null, null, "year_desc");
+
+        Assert.Equal(["B0001", "B0002", "B0004", "B0003", "B0005"], books.Select(b => b.Code));
+    }
+
+    [Fact]
+    public async Task FR034_sort_combines_with_search_and_category()
+    {
+        await using var db = await TestDb.CreateAsync(postgres);
+        await using var context = await SeedYearBooksAsync(db);
+
+        var books = await Service(context).SearchAsync("tô hoài", "Thiếu nhi", "year_desc");
+
+        Assert.Equal(["B0001", "B0004", "B0003"], books.Select(b => b.Code));
+    }
+
+    [Theory]
+    [InlineData("year")]
+    [InlineData("YEAR_ASC")]
+    [InlineData("title")]
+    public async Task FR034_rejects_unknown_sort(string sort)
+    {
+        await using var db = await TestDb.CreateAsync(postgres);
+        await using var context = db.CreateContext();
+
+        var error = await Assert.ThrowsAsync<BusinessException>(() => Service(context).SearchAsync(null, null, sort));
+
+        Assert.Equal(ErrorCodes.InvalidRequest, error.Code);
+    }
+
     // ---- Hỗ trợ ----
 
-    private static BookService Service(LibraryDbContext context) => new(new BookRepository(context), new CodeGenerator());
+    private static BookService Service(LibraryDbContext context) => Service(context, Today);
+
+    private static BookService Service(LibraryDbContext context, DateOnly today) =>
+        new(new BookRepository(context), new CodeGenerator(), FakeClock.At(today));
+
+    private static JsonElement Year(object? value) => JsonSerializer.SerializeToElement(value);
+
+    private static void AssertYearError(BusinessException error, int currentYear)
+    {
+        Assert.Equal(ErrorCodes.BookPublishedYearInvalid, error.Code);
+        Assert.Equal("publishedYear", error.Field);
+        Assert.Equal($"Năm xuất bản phải là số nguyên từ 1900 đến {currentYear}.", error.Message);
+    }
+
+    // B0001 1988, B0002 1952, B0003 không năm, B0004 1952, B0005 không năm (khác thể loại, khác tác giả).
+    private static async Task<LibraryDbContext> SeedYearBooksAsync(TestDb db)
+    {
+        var context = db.CreateContext();
+        context.Books.AddRange(
+            NewBook("B0004", publishedYear: 1952),
+            NewBook("B0001", publishedYear: 1988),
+            NewBook("B0005", title: "Số đỏ", author: "Vũ Trọng Phụng", category: "Văn học Việt Nam"),
+            NewBook("B0002", category: "Văn học Việt Nam", publishedYear: 1952),
+            NewBook("B0003"),
+            NewBook("B0006", publishedYear: 1900, isDeleted: true));
+        await context.SaveChangesAsync();
+        return context;
+    }
 
     private static Book NewBook(
         string code,
@@ -515,12 +762,14 @@ public class BookServiceTests(PostgresFixture postgres)
         string author = "Tô Hoài",
         string category = "Thiếu nhi",
         int quantity = 3,
-        bool isDeleted = false) => new()
+        bool isDeleted = false,
+        int? publishedYear = null) => new()
         {
             Code = code,
             Title = title,
             Author = author,
             Category = category,
+            PublishedYear = publishedYear,
             Quantity = quantity,
             IsDeleted = isDeleted,
         };

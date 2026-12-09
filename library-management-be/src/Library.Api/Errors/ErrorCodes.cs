@@ -11,6 +11,7 @@ public static class ErrorCodes
     public const string BookNotFound = "BOOK_NOT_FOUND";
     public const string BookCodeInvalid = "BOOK_CODE_INVALID";
     public const string BookCodeDuplicate = "BOOK_CODE_DUPLICATE";
+    public const string BookPublishedYearInvalid = "BOOK_PUBLISHED_YEAR_INVALID";
     public const string BookQuantityInvalid = "BOOK_QUANTITY_INVALID";
     public const string BookQuantityBelowOnLoan = "BOOK_QUANTITY_BELOW_ON_LOAN";
     public const string BookHasActiveLoans = "BOOK_HAS_ACTIVE_LOANS";

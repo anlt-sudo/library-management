@@ -19,6 +19,7 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         [ErrorCodes.BookNotFound] = StatusCodes.Status404NotFound,
         [ErrorCodes.BookCodeInvalid] = StatusCodes.Status400BadRequest,
         [ErrorCodes.BookCodeDuplicate] = StatusCodes.Status409Conflict,
+        [ErrorCodes.BookPublishedYearInvalid] = StatusCodes.Status400BadRequest,
         [ErrorCodes.BookQuantityInvalid] = StatusCodes.Status400BadRequest,
         [ErrorCodes.BookQuantityBelowOnLoan] = StatusCodes.Status409Conflict,
         [ErrorCodes.BookHasActiveLoans] = StatusCodes.Status409Conflict,

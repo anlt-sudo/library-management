@@ -105,7 +105,7 @@ public class ApiTests : IDisposable
             .Select(f => (string)f.GetRawConstantValue()!)
             .ToList();
 
-        Assert.Equal(25, codes.Count);
+        Assert.Equal(26, codes.Count);
         Assert.Equal(codes.Order(), ErrorMessages.Codes.Order());
         foreach (var code in codes)
         {
@@ -233,6 +233,57 @@ public class ApiTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         using var json = await ReadJsonAsync(response);
         Assert.Equal(ErrorCodes.InvalidRequest, json.RootElement.GetProperty("error").GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Books_post_invalid_year_returns_400_with_field()
+    {
+        var content = new StringContent(
+            """{"code":"B0906","title":"A","author":"B","category":"C","publishedYear":"abc","quantity":1}""",
+            Encoding.UTF8,
+            "application/json");
+
+        var response = await _factory.CreateClient().PostAsync("/api/books", content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var json = await ReadJsonAsync(response);
+        var error = json.RootElement.GetProperty("error");
+        Assert.Equal(ErrorCodes.BookPublishedYearInvalid, error.GetProperty("code").GetString());
+        Assert.Equal("publishedYear", error.GetProperty("field").GetString());
+    }
+
+    [Fact]
+    public async Task Books_get_with_sort_returns_ordered()
+    {
+        var client = _factory.CreateClient();
+        var withYear = new StringContent(
+            """{"code":"B0907","title":"A","author":"B","category":"C","publishedYear":1901,"quantity":1}""",
+            Encoding.UTF8,
+            "application/json");
+        Assert.Equal(HttpStatusCode.Created, (await client.PostAsync("/api/books", withYear)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await client.PostAsync("/api/books", BookBody("B0908"))).StatusCode);
+
+        var response = await client.GetAsync("/api/books?sort=year_asc");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using (var json = await ReadJsonAsync(response))
+        {
+            // DB dùng chung giữa các test API nên chỉ kiểm tính chất: năm không giảm, sách không có năm ở cuối.
+            var years = json.RootElement.GetProperty("data").EnumerateArray()
+                .Select(b => b.GetProperty("publishedYear"))
+                .Select(y => y.ValueKind == JsonValueKind.Null ? (int?)null : y.GetInt32())
+                .ToList();
+            var withYears = years.TakeWhile(y => y is not null).ToList();
+            Assert.Contains(1901, withYears);
+            Assert.Equal(withYears.Order(), withYears);
+            Assert.All(years.Skip(withYears.Count), y => Assert.Null(y));
+            Assert.Contains((int?)null, years);
+        }
+
+        var unknown = await client.GetAsync("/api/books?sort=abc");
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+        using var error = await ReadJsonAsync(unknown);
+        Assert.Equal(ErrorCodes.InvalidRequest, error.RootElement.GetProperty("error").GetProperty("code").GetString());
     }
 
     // ---- Thành viên (T076). Mã M09xx và email riêng cho từng test để không đụng seed và nhau. ----

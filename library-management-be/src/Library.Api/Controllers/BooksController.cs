@@ -11,8 +11,8 @@ public class BooksController(IBookService bookService) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<BookDto>>>> Search(
-        [FromQuery] string? search, [FromQuery] string? category) =>
-        Ok(ApiResponse<IReadOnlyList<BookDto>>.Ok(await bookService.SearchAsync(search, category)));
+        [FromQuery] string? search, [FromQuery] string? category, [FromQuery] string? sort) =>
+        Ok(ApiResponse<IReadOnlyList<BookDto>>.Ok(await bookService.SearchAsync(search, category, sort)));
 
     [HttpGet("categories")]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<string>>>> GetCategories() =>

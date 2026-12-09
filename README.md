@@ -116,6 +116,8 @@ docker compose up -d --build    # chạy lại: DB trống nên dữ liệu mẫ
 
 Dữ liệu mẫu tính ngày lùi từ hôm nay, nên sau khi tạo lại vẫn luôn có phiếu quá hạn.
 
+**Sau khi cập nhật code có đổi cấu trúc bảng** (ví dụ cột năm xuất bản của sách, thêm ngày 2026-12-09) cũng phải chạy hai lệnh trên. App tạo bảng bằng `EnsureCreated`, không tự thêm cột vào DB cũ; không tạo lại thì API lỗi khi đọc sách.
+
 ## Cấu hình
 
 Các biến trong `.env` (mẫu ở [`.env.example`](.env.example)):
