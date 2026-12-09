@@ -1,6 +1,6 @@
 # Thư viện Sách Mini — Tasks
 
-**Based on**: specs/product.md, specs/architecture.md | **Updated**: 2026-12-02
+**Based on**: specs/product.md, specs/architecture.md | **Updated**: 2026-12-09 (Phase 8: CR năm xuất bản + bỏ phân trang)
 
 **Viết tắt đường dẫn**:
 - `API/` = `library-management-be/src/Library.Api/`
@@ -209,7 +209,41 @@
 
 ---
 
-## Phase 8 — Polish
+## Phase 8 — Yêu cầu thay đổi: năm xuất bản của sách và bỏ phân trang
+
+**Goal**: sách có năm xuất bản không bắt buộc (FR-033), danh sách sách hiển thị và sắp được theo năm (FR-034), cả 3 màn hình không còn phân trang (product.md §7, OQ-12). Theo DD `book.md` (§1–§7), `member.md` §5, `loan.md` §5 đã duyệt; architecture §4, §5.1–§5.3, §9, §11 ngày 2026-12-09; nhật ký 2026-12-09.
+**Independent test**: chỉ với màn hình Sách, thêm sách có năm 1952, thêm sách không có năm, thử năm "abc" thấy `[BOOK_PUBLISHED_YEAR_INVALID]` dưới ô năm, bấm tiêu đề "Năm XB" thấy sách không có năm luôn ở cuối.
+
+- [X] T127 [US1] 🚦 Cổng tài liệu CR: RD → BD → DD book/member/loan, người điều phối duyệt, DD `Approved`, ghi nhật ký, commit chỉ tài liệu `3e005df` — specs/product.md, specs/architecture.md, specs/dd/, specs/logs/journal.md
+- [ ] T128 [P] [US1] Thêm `int? PublishedYear` vào `Book` (data-model `Book.PublishedYear`) và enum `BookSort { Code, YearAsc, YearDesc }` — API/Domain/Book.cs, API/Domain/BookSort.cs
+- [ ] T129 [P] [US1] Thêm mã `BOOK_PUBLISHED_YEAR_INVALID` và thông báo (`{n}` = năm hiện tại) theo architecture §5.3 — API/Errors/ErrorCodes.cs, API/Errors/ErrorMessages.cs
+- [ ] T130 [US1] Thêm `PublishedYear` vào `BookDto` (`int?`) và `CreateBookRequest`/`UpdateBookRequest` (`JsonElement?`) theo DD §1.1 — API/Dtos/BookDtos.cs
+- [ ] T131 [US1] Thêm tham số `BookSort sort` vào `SearchAsync`, sắp trong SQL theo DD §1.2 (không có năm cuối, cùng năm theo mã) — API/Repositories/Interfaces/IBookRepository.cs, API/Repositories/BookRepository.cs
+- [ ] T132 [US1] `BookService`: thêm `TimeProvider`; phân tích và kiểm tra `publishedYear` theo DD §2 (thứ tự trường `… category → publishedYear → quantity`); gán năm ở Create/Update (null = xoá năm); đổi `sort` chuỗi → `BookSort`, sort lạ → `INVALID_REQUEST`; sửa chỗ dựng `BookService` trong test — API/Services/Interfaces/IBookService.cs, API/Services/BookService.cs, TEST/Books/BookServiceTests.cs
+- [ ] T133 [US1] `BooksController`: nhận query `sort` cho `GET /api/books` theo architecture §5.1 — API/Controllers/BooksController.cs
+- [ ] T134 [US1] Test năm xuất bản: `FR033_*` (8 test ở DD §7: số và chuỗi, không bắt buộc, biên 1900/năm hiện tại, ngoài khoảng, không phải số nguyên, cận trên theo `FakeTimeProvider`, sửa/xoá năm, thứ tự lỗi) — TEST/Books/BookServiceTests.cs
+- [ ] T135 [US1] Test sắp xếp: `FR034_*` (5 test ở DD §7: mặc định theo mã, tăng/giảm có không năm cuối, kết hợp tìm + lọc, sort lạ) — TEST/Books/BookServiceTests.cs
+- [ ] T136 [US1] Test API: `Books_post_invalid_year_returns_400_with_field`, `Books_get_with_sort_returns_ordered` — TEST/Api/ApiTests.cs
+- [ ] T137 [US1] Seed năm xuất bản cho `B0001..B0010` theo bảng DD §4 (B0004, B0009 để trống) — API/Data/SeedData.cs
+- [ ] T138 [P] [US1] Thêm `publishedYear` vào kiểu `BookDto` và tham số `sort` vào `getBooks` (bỏ khi sắp theo mã) — FE/api/types.ts, FE/features/books/booksApi.ts
+- [ ] T139 [US1] `BookListPage`: cột "Năm XB" (`—` khi không có), tiêu đề cột là nút đổi vòng mã → ▲ → ▼ (`aria-sort`), giữ tìm/lọc; bỏ `Pagination` — FE/features/books/BookListPage.tsx, FE/constants/messages.ts
+- [ ] T140 [US1] `BookForm`: ô "Năm xuất bản" `type="number"`, `validity.badInput` → gửi `"invalid"`, rỗng → `null`, sửa thì điền sẵn năm theo DD §5 — FE/features/books/BookForm.tsx
+- [ ] T141 [US1] Test FE: cột Năm XB, bấm tiêu đề đổi `sort`, hiện đủ 12 dòng không phân trang, gõ chữ ở ô năm báo lỗi dưới ô (DD §7) — FE/features/books/BookListPage.test.tsx
+- [ ] T142 [P] [US2] Bỏ phân trang ở `MemberListPage`, hiện toàn bộ kết quả (DD member §5) — FE/features/members/MemberListPage.tsx
+- [ ] T143 [P] [US4] Bỏ phân trang ở `LoanListPage`, giữ tab trạng thái (DD loan §5) — FE/features/loans/LoanListPage.tsx
+- [ ] T144 [US1] Xoá `Pagination` và test của nó khi không còn nơi dùng; bỏ lớp CSS chỉ dùng cho phân trang — FE/components/Pagination.tsx, FE/components/Pagination.test.tsx, FE/styles.css
+- [ ] T145 [P] [US1] README: sau khi đổi schema chạy `docker compose down -v` rồi `up -d --build` (architecture §9) — README.md
+- [ ] T146 [US1] 🚦 Cổng Code + UT: chạy thật `dotnet test` (kèm coverage ≥ 80%) và `npm test`; `docker compose down -v && docker compose up -d --build` rồi kiểm Checkpoint; dán kết quả vào nhật ký — specs/logs/journal.md
+- [ ] T147 [US1] 🚦 Cổng Review Sách: phiên Reviewer riêng (`--settings .claude/settings.reviewer.json`), `/review-entity book`; REQUEST CHANGES thì Dev sửa và review lại tới khi APPROVE — specs/review/book.md
+- [ ] T148 [US2] 🚦 Cổng Review Thành viên và Phiếu mượn (phần bỏ phân trang): `/review-entity member`, `/review-entity loan` ở phiên riêng — specs/review/member.md, specs/review/loan.md
+- [ ] T149 [US1] 🚦 Cổng QA: ma trận 14 kịch bản chấp nhận US1 ↔ test, coverage HTML mới; cập nhật UT member/loan nếu test FE đổi — specs/ut/book.md, specs/ut/member.md, specs/ut/loan.md, specs/ut/coverage/
+- [ ] T150 [US1] 🚦 Nghiệm thu: người điều phối kiểm Checkpoint, ghi nhật ký, commit code riêng sau commit tài liệu `3e005df` — specs/logs/journal.md
+
+**Checkpoint**: `docker compose down -v && docker compose up -d --build`, mở `http://localhost:8080/books` → cột "Năm XB" hiện năm, B0004 và B0009 hiện `—`, cả 10+ sách trên một trang không có nút trang; bấm "Năm XB" một lần → 1936, 1941, 1943, 1952 (B0002 trước B0006)…, B0004/B0009 ở cuối; bấm lần nữa → 1988 (B0005 trước B0008) đầu, B0004/B0009 vẫn cuối; tìm "tô hoài" rồi sắp → chỉ 2 sách, đúng thứ tự; thêm sách năm "abc" hoặc 1899 → `[BOOK_PUBLISHED_YEAR_INVALID] Năm xuất bản phải là số nguyên từ 1900 đến 2026.` dưới ô năm; sửa sách xoá trắng năm → lưu được, hiện `—`; `/members` và `/loans` không còn phân trang. `dotnet test` và `npm test` xanh.
+
+---
+
+## Phase 9 — Polish
 
 - [X] T115 [P] Viết README: yêu cầu (Docker, .NET 8 SDK, Node 20+), cài, chạy app, chạy test và coverage, xoá dữ liệu — README.md
 - [X] T116 [P] Rà trạng thái loading/rỗng/lỗi trên 3 màn hình và 4 dialog; menu ngang khi màn hình < 768px — FE/features/, FE/components/layout/, FE/styles.css
@@ -222,15 +256,16 @@
 
 ## Dependencies
 
-Phase 0 (flow) → Phase 1 (skeleton) → Phase 2 (foundation) → US1 → US2 → US3 → US4 → Phase 7 (CR frontend trong compose) → Polish.
+Phase 0 (flow) → Phase 1 (skeleton) → Phase 2 (foundation) → US1 → US2 → US3 → US4 → Phase 7 (CR frontend trong compose) → Phase 8 (CR năm xuất bản + bỏ phân trang) → Polish.
 
 - Phase 7: T121 (cổng BD + commit tài liệu) phải xong trước T122–T126. T122, T123, T125 làm song song được; T124 cần T122 (thư mục build có Dockerfile); T126 cần T122–T125. T118 (lite-check) và T119 (chạy lại checkpoint) của Polish chạy sau Phase 7 để phủ cả dịch vụ `web`.
+- Phase 8: T127 (cổng tài liệu, đã commit `3e005df`) xong trước mọi task code. T128, T129 song song; T130 cần T128; T131 cần T128; T132 cần T129–T131; T133 cần T132; T134–T136 cần T132–T133; T137 cần T128. FE: T138 song song với BE; T139, T140 cần T138; T141 cần T139–T140; T142, T143 song song; T144 cần T139, T142, T143. Cổng: T146 cần T128–T145 → T147, T148 (phiên Reviewer riêng) → T149 → T150. Polish (T117–T120) chạy sau Phase 8 để số test và coverage cuối phủ cả CR này.
 
 - Thứ tự entity Sách → Thành viên → Phiếu mượn là bắt buộc theo đề, nên US1–US4 làm tuần tự dù về kỹ thuật US1 và US2 độc lập.
 - US3 cần sách và thành viên có thật để demo (US1, US2). US4 dùng `LoansController` và `LoanListPage` của US3.
-- **Yêu cầu thay đổi** của người ra đề (chưa công bố): chạy `/change-request` → sửa product.md → architecture.md → `specs/dd/*.md` → commit tài liệu → `/lite-tasks` nối thêm task → `/lite-build`.
+- **Yêu cầu thay đổi** của người ra đề (đã nhận 2026-12-09, xử lý ở Phase 8): chạy `/change-request` → sửa product.md → architecture.md → `specs/dd/*.md` → commit tài liệu → `/lite-tasks` nối thêm task → `/lite-build`.
 - **Câu hỏi mở OQ-01..OQ-05** (product.md §9): nếu có câu trả lời khác giả định thì cũng đi qua `/change-request`.
 
 ## Progress
 
-- Done: 122 / 126 (Phase 0–7 xong — Phase 7: frontend chạy bằng Docker Compose, dịch vụ `web` ở cổng 8080; Phase 8 Polish: T115 README, T116 rà UI xong; còn T117 thí nghiệm so sánh → T118 lite-check → T119 chạy lại checkpoint + coverage → T120 export chat)
+- Done: 123 / 150 (Phase 0–7 xong; Phase 8 CR năm xuất bản + bỏ phân trang: T127 cổng tài liệu xong, còn T128–T150; Phase 9 Polish: T115 README, T116 rà UI xong; còn T117 thí nghiệm so sánh → T118 lite-check → T119 chạy lại checkpoint + coverage → T120 export chat)
