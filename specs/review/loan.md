@@ -201,3 +201,89 @@ Không có lỗi Blocker hay Major.
 ## Kết luận
 
 **APPROVE**: giữ nguyên kết luận cổng T112 của Vòng 2. Code không đổi; test tự chạy lại vẫn xanh (BE 158/158, FE 15/15, coverage 98.12%). Còn 3 lỗi Minor. Nên xoá `library-management-be/.probe` (lỗi #1) và quyết định cách xử lý lỗi #2 trước khi sang QA (T113).
+
+---
+
+# Review — loan (Vòng 4)
+
+**Vòng**: 4 (CR 2026-12-09 bỏ phân trang, phần Phiếu mượn; cổng T148) | **Ngày**: 2026-12-09 | **Kết luận**: APPROVE
+
+## Phạm vi
+
+- Phiên Reviewer riêng, mở bằng `.claude/settings.reviewer.json`. Kiểm tra phiên: Write `library-management-be/.probe` → `File is in a directory that is denied by your permission settings.` (không tạo được tệp) → cấu hình đúng.
+- `git status`: chỉ có `docs/Kịch_bản_và_câu_hỏi_video.md` chưa theo dõi (không thuộc code).
+- Đối chiếu mọi thay đổi ở tệp Phiếu mượn từ commit review vòng 3 (`6cdeabc`) tới HEAD (`5af7a76`):
+
+  | Commit | Task | Tệp Phiếu mượn | Thay đổi |
+  |--------|------|----------------|----------|
+  | `0359315` → `a9f241d` | CR tên test (Review vòng 2–3, Minor) | `specs/dd/loan.md` §7, `tests/Library.Tests/Loans/LoanServiceTests.cs` | Đổi tên 7 test `BR0x_…` → `BR02_FR019_…`, `BR01_FR020_…`, `BR03_FR021_…`; DD duyệt trước, test đổi sau |
+  | `0150c2c` | T116 (polish) | `features/loans/LoanForm.tsx` | Mục trống của 2 ô chọn hiện `MESSAGES.loading` khi đang tải danh sách |
+  | `3e005df` → `fc5f9ef` | T143 (CR bỏ phân trang) | `specs/dd/loan.md` §5, `features/loans/LoanListPage.tsx` | Bỏ `Pagination`, state `page`, `pageRows`; tab đổi trạng thái gọi thẳng `setStatus` |
+  | `fc5f9ef` | (theo T140 của Sách) | `features/loans/LoanForm.test.tsx` | Fixture `BookDto` thêm `publishedYear` vì kiểu đổi |
+
+  BE Phiếu mượn (`LoanService`, `LoanRepository`, `LoansController`, `LoanDtos`, `Domain/LoanStatus`) **không đổi** kể từ vòng 3. Ngoài tên test, logic test cũng không đổi.
+- Căn cứ:
+  - `specs/principles.md`
+  - `specs/dd/loan.md` (Approved, updated 2026-12-09: chỉ §5 dòng `LoanListPage.tsx`; §7 updated 2026-12-02)
+  - `specs/architecture.md` §5.2, bảng màn hình `/loans` ("không phân trang"), §11 (quyết định 2026-12-09)
+  - `specs/tasks.md` T143, T116
+  - Nhật ký: dòng 40–42 (dọn `.probe`, CR tên test), cổng tài liệu `3e005df`
+
+## Lệnh đã chạy
+
+| Lệnh | Kết quả |
+|------|---------|
+| `dotnet test /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:Threshold=80 /p:ThresholdType=line /p:CoverletOutput=<scratchpad>/coverage-loan/` (cd `library-management-be`) | `Passed! - Failed: 0, Passed: 183, Skipped: 0, Total: 183`; `Library.Api` Line **97.73%**, Branch 89.49%, Method 100%. Báo cáo coverage xuất ra thư mục tạm |
+| `dotnet test --no-build --filter "FullyQualifiedName~Loans\|FullyQualifiedName~ApiTests.Loans"` | `Passed! - Failed: 0, Passed: 59` |
+| `npm test` (Node 22.22.1, cd `library-management-fe`) | `Test Files 7 passed (7)`, `Tests 16 passed (16)`; gồm `LoanForm.test.tsx` (1) và `LoanListPage.test.tsx` (2) |
+| `npx tsc -b --noEmit` | Không lỗi |
+| `npx oxlint` | exit 0 |
+| `grep -rnE "DateTime\.(Now\|Today\|UtcNow)" library-management-be/src/` | Không có kết quả |
+| `grep -rln "Pagination\|PAGE_SIZE\|pagination" library-management-fe/src/` | Chỉ có `BookListPage.test.tsx` (test của Sách). `LoanListPage.tsx` và test của nó không còn phụ thuộc phân trang |
+| `git ls-files library-management-be/.probe`; `grep -n probe .gitignore` | Tệp không còn trong repo; `.gitignore:32` có `.probe` |
+
+## Trạng thái lỗi của vòng 3
+
+| # vòng 3 | Trạng thái | Căn cứ |
+|----------|------------|--------|
+| 1 — `.probe` bị commit | **Đã xử lý** | `git rm` và thêm vào `.gitignore` (nhật ký dòng 40); `git ls-files` rỗng |
+| 2 — FR-019/020/021 chưa có test mang mã FR | **Đã xử lý** | Đi đúng flow: DD §7 duyệt và commit (`0359315`) trước khi đổi tên test (`a9f241d`). 7 tên test trong code khớp từng chữ với DD §7 (dòng 206, 214–217, 230–231). Logic test không đổi |
+| 3 — chưa có test API cho `?status=` (tuỳ chọn) | Vẫn mở | `ApiTests.cs` chỉ có `Loans_get_returns_200_list`. Luật lọc vẫn có test ở service (`FR028_filters_by_status`, `FR028_rejects_unknown_status`) và FE (`requests loans with the selected status tab`) |
+
+## Lỗi
+
+| # | Mức | Tệp:dòng | Mô tả | Gợi ý sửa (bằng lời) |
+|---|-----|----------|-------|----------------------|
+| 1 | Minor | `features/loans/LoanListPage.test.tsx` | Không có test nào chứng minh màn Phiếu mượn hiện **toàn bộ** dòng khi có hơn 10 phiếu. Test hiện có chỉ kiểm tô đỏ dòng quá hạn và tham số `status` của tab. DD loan §7 không yêu cầu test này, nên đây không phải lỗi so với DD. Phần bỏ phân trang chỉ được chứng minh bằng đọc code | Không bắt sửa. QA (T149) kiểm tay trên trình duyệt: có hơn 10 phiếu thì thấy đủ dòng, không có nút trang; đổi tab không làm mất dòng. Nếu muốn có test tự động thì thêm vào DD loan §7 qua `/change-request` trước |
+| 2 | Minor (tuỳ chọn, mở từ vòng 2) | `tests/Library.Tests/Api/ApiTests.cs` | Như lỗi #3 vòng 3: chưa có test API cho `GET /api/loans?status=` | Như vòng 2. Không chặn |
+
+Không có lỗi Blocker hay Major.
+
+## Kiểm tra theo checklist
+
+- [x] **API/DTO/mã lỗi khớp BD §5**: BE Phiếu mượn không đổi; 59 test Phiếu mượn vẫn xanh. FE khớp bảng màn hình `/loans` ở architecture §5.2: có tab trạng thái, cột `StatusBadge`, dòng quá hạn tô nổi bật, nút "Trả sách", "không phân trang".
+- [x] **Thứ tự kiểm tra luật khớp DD**: code service không đổi. Các test thứ tự (`FR017_…_checked_before_…`, `FR018_checked_before_BR03`, `BR03_FR021_checked_before_BR01`, `BR01_FR020_checked_before_FR022`) vẫn xanh sau khi đổi tên.
+- [x] **Không sửa ngoài phạm vi**
+  - `LoanListPage.tsx` chỉ bỏ phân trang, đúng DD loan §5 và T143.
+  - Thay `onChange` của `Tabs` bằng `setStatus` là hệ quả trực tiếp của việc bỏ `setPage(1)`. Hành vi lọc theo tab giữ nguyên: test FR-028 vẫn xanh, `tsc` không báo lỗi kiểu.
+  - `LoanForm.tsx` (T116) chỉ đổi chữ của mục trống khi đang tải. Giá trị vẫn là `""`, nên không gửi gì khác lên API và không đụng luật.
+  - `LoanForm.test.tsx` thêm `publishedYear` vào fixture. Tệp này nằm ngoài DD §6 của Sách; đã báo ở Review Sách vòng 2, lỗi #2, không tính lại ở đây.
+  - `LoanServiceTests.cs` chỉ đổi tên test theo DD §7 đã duyệt.
+- [x] **Không `DateTime.Now`/`Today` trong `Services/` và `Domain/`**: `grep` toàn `src/` không có kết quả. `todayIso()` ở FE chỉ để điền sẵn ô ngày (DD §5), không đổi.
+- [x] **Mỗi BR/FR của entity có test, tên chứa mã**
+  - Mọi luật đều có test mang mã: FR-017..FR-018, BR-02/FR-019, BR-01/FR-020, BR-03/FR-021, FR-022..FR-026, FR-028, FR-031.
+  - Lỗi tên test FR-019/020/021 của vòng 2–3 đã đóng.
+  - FR-027 (tính trạng thái) và FR-029 (tô đỏ) được phủ ở `LoanStatus` và FE như vòng 2 đã ghi.
+- [x] **Không có tính năng ngoài phạm vi**: không thêm phân trang phía server, gia hạn hay tiền phạt.
+
+## Kết luận
+
+**APPROVE** cho phần Phiếu mượn của CR 2026-12-09 (cổng T148, cùng với Thành viên). Không có Blocker/Major.
+- Test tôi tự chạy đều xanh: BE 183/183 (59 test Phiếu mượn), coverage line 97.73% (≥ 80%); FE 16/16. Typecheck và lint sạch.
+- `LoanListPage.tsx` bỏ phân trang đúng DD loan §5 và architecture §5.2; tab trạng thái vẫn chạy đúng.
+- Hai lỗi Minor còn mở của vòng 3 (`.probe`, tên test FR-019/020/021) đã được xử lý đúng flow.
+
+Đề nghị cho QA (T149):
+- Kiểm tay màn Phiếu mượn hiện đủ dòng khi có hơn 10 phiếu, kể cả khi đổi tab (lỗi #1).
+- `specs/ut/loan.md` đã dùng tên test mới (`BR0x_FR0xx_…`); QA chỉ cần cập nhật số test và coverage.
+
